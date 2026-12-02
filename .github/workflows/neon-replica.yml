@@ -1,0 +1,54 @@
+name: PrimeCare Neon replica
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: primecare-neon-replica
+  cancel-in-progress: false
+jobs:
+  copy:
+    runs-on: ubuntu-latest
+    environment: production
+    timeout-minutes: 60
+    env:
+      SOURCE_URL: ${{ secrets.PRODUCTION_DATABASE_URL }}
+      TARGET_URL: ${{ secrets.NEON_DATABASE_URL }}
+    steps:
+      - name: Validate endpoints
+        run: |
+          python3 - <<'PY'
+          import os, urllib.parse
+          s=urllib.parse.urlsplit(os.environ['SOURCE_URL'])
+          t=urllib.parse.urlsplit(os.environ['TARGET_URL'])
+          assert s.hostname in ('db.prisma.io','pooled.db.prisma.io') and s.path == '/postgres'
+          assert t.hostname and t.hostname.endswith('.neon.tech') and '-pooler' not in t.hostname
+          assert t.path == '/neondb'
+          PY
+      - name: Install PostgreSQL 18 client
+        run: |
+          sudo install -d /usr/share/postgresql-common/pgdg
+          sudo curl --fail --silent --show-error https://www.postgresql.org/media/keys/ACCC4CF8.asc -o /usr/share/postgresql-common/pgdg/apt.postgresql.org.asc
+          . /etc/os-release
+          echo "deb [signed-by=/usr/share/postgresql-common/pgdg/apt.postgresql.org.asc] https://apt.postgresql.org/pub/repos/apt $VERSION_CODENAME-pgdg main" | sudo tee /etc/apt/sources.list.d/pgdg.list
+          sudo apt-get update -qq
+          sudo apt-get install -y postgresql-client-18
+      - name: Copy into empty destination
+        shell: bash
+        run: |
+          set -euo pipefail
+          export PATH="/usr/lib/postgresql/18/bin:$PATH"
+          export PGSSLMODE=require
+          SOURCE_URL="$(python3 -c 'import os; from urllib.parse import urlsplit,urlunsplit; u=urlsplit(os.environ["SOURCE_URL"]); print(urlunsplit(u._replace(netloc=u.netloc.replace("pooled.db.prisma.io","db.prisma.io"))))')"
+          echo "::add-mask::$SOURCE_URL"
+          count=$(psql "$TARGET_URL" -XAt -v ON_ERROR_STOP=1 -c "SELECT count(*) FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace WHERE n.nspname NOT IN ('pg_catalog','information_schema') AND n.nspname NOT LIKE 'pg_%' AND c.relkind IN ('r','p','v','m','S','f')")
+          test "$count" = 0 || { echo "Destination not empty; stopping."; exit 1; }
+          umask 077
+          dump=$(mktemp)
+          trap 'rm -f "$dump"' EXIT
+          PGOPTIONS='-c default_transaction_read_only=on' pg_dump --format=custom --no-owner --no-acl --file="$dump" "$SOURCE_URL"
+          pg_restore --exit-on-error --single-transaction --no-owner --no-acl --dbname="$TARGET_URL" "$dump"
+          echo "Snapshot restored. Original ownership and grants require separate review."
+          query="SELECT schemaname, tablename FROM pg_tables WHERE schemaname NOT IN ('pg_catalog','information_schema') AND schemaname NOT LIKE 'pg_%' ORDER BY 1,2"
+          diff <(psql "$SOURCE_URL" -XAt -v ON_ERROR_STOP=1 -c "$query") <(psql "$TARGET_URL" -XAt -v ON_ERROR_STOP=1 -c "$query")
+          echo "Table inventory matches. Row-level verification and permission review remain required."
