@@ -43,7 +43,8 @@ jobs:
         working-directory: personal/massage-mcq-quiz
         run: |
           node server/prepare-cloudflare.mjs
-          node server/build.mjs
+          npm install --prefix "$RUNNER_TEMP/quiz-viewers" --no-save --ignore-scripts pdfjs-dist@5.6.205 mammoth@1.10.0
+          VIEWER_NODE_MODULES="$RUNNER_TEMP/quiz-viewers/node_modules" node server/build.mjs
       - name: Deploy private password reset mail service
         working-directory: personal/massage-mcq-quiz
         run: npx --yes wrangler@4 deploy --config server/mailer.wrangler.json
