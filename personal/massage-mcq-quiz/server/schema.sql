@@ -13,3 +13,5 @@ CREATE INDEX IF NOT EXISTS reset_expiry ON password_resets(expires_at);
 CREATE TABLE IF NOT EXISTS study_materials(id TEXT PRIMARY KEY,class_id TEXT NOT NULL REFERENCES classes(id),teacher_id TEXT NOT NULL REFERENCES users(id),title TEXT NOT NULL,content TEXT NOT NULL,link TEXT NOT NULL DEFAULT '',published INTEGER NOT NULL DEFAULT 1,updated_at INTEGER NOT NULL);
 CREATE INDEX IF NOT EXISTS materials_class ON study_materials(class_id,published,updated_at DESC);
 CREATE TABLE IF NOT EXISTS submission_feedback(submission_id TEXT PRIMARY KEY REFERENCES submissions(id),teacher_id TEXT NOT NULL REFERENCES users(id),notes TEXT NOT NULL,updated_at INTEGER NOT NULL);
+CREATE TABLE IF NOT EXISTS study_material_files(material_id TEXT PRIMARY KEY REFERENCES study_materials(id),kind TEXT NOT NULL,filename TEXT NOT NULL,mime TEXT NOT NULL,size INTEGER NOT NULL);
+CREATE TABLE IF NOT EXISTS study_file_chunks(material_id TEXT NOT NULL REFERENCES study_materials(id),chunk_index INTEGER NOT NULL,data BLOB NOT NULL,PRIMARY KEY(material_id,chunk_index));
