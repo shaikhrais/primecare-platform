@@ -18,6 +18,7 @@ await query(`DELETE FROM submission_marks WHERE submission_id IN (SELECT id FROM
 await query(`DELETE FROM attempt_redos WHERE attempt_id IN (SELECT id FROM attempts WHERE student_id IN (${testUser}))`);
 await query(`DELETE FROM redo_requests WHERE student_id IN (${testUser})`);
 await query(`DELETE FROM submission_feedback WHERE submission_id IN (SELECT id FROM submissions WHERE student_id IN (${testUser}))`);
+await query(`DELETE FROM exam_sessions WHERE attempt_id IN (SELECT id FROM attempts WHERE student_id IN (${testUser}))`);
 for (const [table,column] of [['password_resets','user_id'],['sessions','user_id'],['submissions','student_id'],['attempts','student_id'],['enrollments','student_id']]) await query(`DELETE FROM ${table} WHERE ${column} IN (${testUser})`);
 await query("DELETE FROM users WHERE email='quiz-system-check@testing.invalid' AND name='System Check (test)' AND role='student'");
 console.log('Removed reserved system verification records');
