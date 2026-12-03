@@ -39,5 +39,11 @@ jobs:
             console.log('Created ray-massage-mcq');
           } else if (!r.ok) throw Error(`Pages access failed: HTTP ${r.status}`);
           JS
-      - name: Deploy quiz only
-        run: npx --yes wrangler@4 pages deploy personal/massage-mcq-quiz --project-name ray-massage-mcq --branch main
+      - name: Prepare accounts database and build quiz
+        working-directory: personal/massage-mcq-quiz
+        run: |
+          node server/prepare-cloudflare.mjs
+          node server/build.mjs
+      - name: Deploy quiz and account API
+        working-directory: personal/massage-mcq-quiz
+        run: npx --yes wrangler@4 pages deploy dist --project-name ray-massage-mcq --branch main

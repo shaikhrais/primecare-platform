@@ -1,0 +1,14 @@
+{
+  "teacher": {
+    "id": "teacher-ray",
+    "email": "itpro.mohammed@gmail.com",
+    "name": "Ray",
+    "salt": "84d509f22ecb4799797edd440b8420d7",
+    "hash": "5e0b20b322389e172c94822a5b2ff3a0cf9cb9f8ce3126f6369c07f40ad9c92c"
+  },
+  "class": {
+    "id": "quiz-class-1",
+    "name": "Massage Therapy Class",
+    "codeHash": "1a3592ddc6662f0b7e817365ecaa4202ca72e2d2cf5e97d832398f5d433b52d7"
+  }
+}

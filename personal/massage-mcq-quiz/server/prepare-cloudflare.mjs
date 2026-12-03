@@ -1,0 +1,12 @@
+import {readFile,writeFile} from 'node:fs/promises';
+const account=process.env.CLOUDFLARE_ACCOUNT_ID,token=process.env.CLOUDFLARE_API_TOKEN;
+if(!account||!token)throw Error('Cloudflare deployment credentials are missing');
+async function cf(path,method='GET',data){const r=await fetch(`https://api.cloudflare.com/client/v4/accounts/${account}/${path}`,{method,headers:{Authorization:`Bearer ${token}`,'Content-Type':'application/json'},...(data?{body:JSON.stringify(data)}:{})});const b=await r.json();if(!r.ok||!b.success)throw Error(`Cloudflare ${method} ${path.split('?')[0]} failed: ${r.status} ${b.errors?.map(e=>e.message).join('; ')}`);return b.result}
+const name='ray-massage-mcq-accounts';const databases=await cf('d1/database?per_page=100');let db=databases.find(d=>d.name===name);if(!db)db=await cf('d1/database','POST',{name});const databaseId=db.uuid;
+async function query(sql,params=[]){const results=await cf(`d1/database/${databaseId}/query`,'POST',{sql,params});if(results.some(x=>!x.success))throw Error('Database migration failed')}
+const sql=await readFile('server/schema.sql','utf8');for(const stmt of sql.split(';').map(x=>x.trim()).filter(Boolean))await query(stmt);
+const seed=JSON.parse(await readFile('server/seed.json','utf8')),t=seed.teacher,c=seed.class;
+await query("INSERT OR IGNORE INTO users(id,email,name,role,password_salt,password_hash,created_at) VALUES(?,?,?,'teacher',?,?,?)",[t.id,t.email,t.name,t.salt,t.hash,Date.now()]);
+await query('INSERT OR IGNORE INTO classes(id,teacher_id,name,code_hash) VALUES(?,?,?,?)',[c.id,t.id,c.name,c.codeHash]);
+await query('DELETE FROM sessions WHERE expires_at < ?',[Date.now()]);await query('DELETE FROM auth_limits WHERE expires_at < ?',[Date.now()]);
+await writeFile('wrangler.json',JSON.stringify({name:'ray-massage-mcq',pages_build_output_dir:'./dist',compatibility_date:'2026-12-03',d1_databases:[{binding:'DB',database_name:name,database_id:databaseId}]},null,2));console.log('Account database migrated; teacher and class initialized without replacing existing accounts');
