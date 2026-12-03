@@ -8,3 +8,5 @@ CREATE TABLE IF NOT EXISTS submissions(id TEXT PRIMARY KEY,attempt_id TEXT NOT N
 CREATE TABLE IF NOT EXISTS auth_limits(key TEXT PRIMARY KEY,count INTEGER NOT NULL,expires_at INTEGER NOT NULL);
 CREATE INDEX IF NOT EXISTS submission_class_date ON submissions(class_id,submitted_at DESC);
 CREATE INDEX IF NOT EXISTS session_expiry ON sessions(expires_at);
+CREATE TABLE IF NOT EXISTS password_resets(token_hash TEXT PRIMARY KEY,user_id TEXT NOT NULL REFERENCES users(id),expires_at INTEGER NOT NULL,claim TEXT);
+CREATE INDEX IF NOT EXISTS reset_expiry ON password_resets(expires_at);
