@@ -1,0 +1,1 @@
+Cloudflare Pages static site. Upload this folder with index.html at its root. No build command or dependencies required. Answers are a prepared practice key, not an official key supplied in the PDF. All 130 original questions and options are preserved. Progress is local to each browser.
