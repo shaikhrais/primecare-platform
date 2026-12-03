@@ -10,3 +10,6 @@ CREATE INDEX IF NOT EXISTS submission_class_date ON submissions(class_id,submitt
 CREATE INDEX IF NOT EXISTS session_expiry ON sessions(expires_at);
 CREATE TABLE IF NOT EXISTS password_resets(token_hash TEXT PRIMARY KEY,user_id TEXT NOT NULL REFERENCES users(id),expires_at INTEGER NOT NULL,claim TEXT);
 CREATE INDEX IF NOT EXISTS reset_expiry ON password_resets(expires_at);
+CREATE TABLE IF NOT EXISTS study_materials(id TEXT PRIMARY KEY,class_id TEXT NOT NULL REFERENCES classes(id),teacher_id TEXT NOT NULL REFERENCES users(id),title TEXT NOT NULL,content TEXT NOT NULL,link TEXT NOT NULL DEFAULT '',published INTEGER NOT NULL DEFAULT 1,updated_at INTEGER NOT NULL);
+CREATE INDEX IF NOT EXISTS materials_class ON study_materials(class_id,published,updated_at DESC);
+CREATE TABLE IF NOT EXISTS submission_feedback(submission_id TEXT PRIMARY KEY REFERENCES submissions(id),teacher_id TEXT NOT NULL REFERENCES users(id),notes TEXT NOT NULL,updated_at INTEGER NOT NULL);
