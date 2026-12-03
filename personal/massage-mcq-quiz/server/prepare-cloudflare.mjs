@@ -10,3 +10,9 @@ await query("INSERT OR IGNORE INTO users(id,email,name,role,password_salt,passwo
 await query('INSERT OR IGNORE INTO classes(id,teacher_id,name,code_hash) VALUES(?,?,?,?)',[c.id,t.id,c.name,c.codeHash]);
 await query('DELETE FROM sessions WHERE expires_at < ?',[Date.now()]);await query('DELETE FROM auth_limits WHERE expires_at < ?',[Date.now()]);
 await writeFile('wrangler.json',JSON.stringify({name:'ray-massage-mcq',pages_build_output_dir:'./dist',compatibility_date:'2026-12-03',d1_databases:[{binding:'DB',database_name:name,database_id:databaseId}]},null,2));console.log('Account database migrated; teacher and class initialized without replacing existing accounts');
+
+// Remove only the reserved disposable end-to-end verification account.
+const testUser="SELECT id FROM users WHERE email='quiz-system-check@testing.invalid' AND name='System Check (test)' AND role='student'";
+for (const [table,column] of [['sessions','user_id'],['submissions','student_id'],['attempts','student_id'],['enrollments','student_id']]) await query(`DELETE FROM ${table} WHERE ${column} IN (${testUser})`);
+await query("DELETE FROM users WHERE email='quiz-system-check@testing.invalid' AND name='System Check (test)' AND role='student'");
+console.log('Removed reserved system verification records');
