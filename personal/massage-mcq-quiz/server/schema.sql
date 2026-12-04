@@ -25,3 +25,5 @@ CREATE TABLE IF NOT EXISTS exam_sessions(attempt_id TEXT PRIMARY KEY REFERENCES 
 CREATE TABLE IF NOT EXISTS exams(id TEXT PRIMARY KEY,title TEXT NOT NULL,questions TEXT NOT NULL,created_by TEXT REFERENCES users(id),created_at INTEGER NOT NULL,published INTEGER NOT NULL DEFAULT 1);
 CREATE TABLE IF NOT EXISTS attempt_exams(attempt_id TEXT PRIMARY KEY REFERENCES attempts(id),exam_id TEXT NOT NULL REFERENCES exams(id));
 CREATE INDEX IF NOT EXISTS attempts_by_exam ON attempt_exams(exam_id,attempt_id);
+
+CREATE TABLE IF NOT EXISTS exam_sections(exam_id TEXT PRIMARY KEY REFERENCES exams(id),section TEXT NOT NULL,source_title TEXT NOT NULL DEFAULT '');

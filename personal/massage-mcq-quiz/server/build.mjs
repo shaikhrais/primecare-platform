@@ -10,3 +10,5 @@ await cp(`${viewerModules}/pdfjs-dist/LICENSE`,'dist/vendor/pdfjs-LICENSE');
 await cp(`${viewerModules}/mammoth/mammoth.browser.min.js`,'dist/vendor/mammoth.browser.min.js');
 await cp(`${viewerModules}/mammoth/LICENSE`,'dist/vendor/mammoth-LICENSE');
 console.log('Bundled PDF canvas and Word text viewers without download toolbars');
+
+await cp('assets/exam-assets','dist/exam-assets',{recursive:true});

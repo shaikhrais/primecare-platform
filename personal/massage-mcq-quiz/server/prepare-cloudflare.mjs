@@ -1,4 +1,4 @@
-import {readFile,writeFile} from 'node:fs/promises';
+import {readFile,writeFile,readdir} from 'node:fs/promises';
 const account=process.env.CLOUDFLARE_ACCOUNT_ID,token=process.env.CLOUDFLARE_API_TOKEN;
 if(!account||!token)throw Error('Cloudflare deployment credentials are missing');
 async function cf(path,method='GET',data){const r=await fetch(`https://api.cloudflare.com/client/v4/accounts/${account}/${path}`,{method,headers:{Authorization:`Bearer ${token}`,'Content-Type':'application/json'},...(data?{body:JSON.stringify(data)}:{})});const b=await r.json();if(!r.ok||!b.success)throw Error(`Cloudflare ${method} ${path.split('?')[0]} failed: ${r.status} ${b.errors?.map(e=>e.message).join('; ')}`);return b.result}
@@ -12,6 +12,11 @@ const explanations=JSON.parse(await readFile('server/explanations.json','utf8'))
 const questions=JSON.parse(await readFile('questions.json','utf8')).map(q=>({...q,explanation:explanations[q.id]}));
 await query('INSERT OR IGNORE INTO exams(id,title,questions,created_by,created_at,published) VALUES(?,?,?,?,?,1)',['quiz-1','Quiz 1 · Massage Therapy',JSON.stringify(questions),t.id,Date.now()]);
 await query("INSERT OR IGNORE INTO attempt_exams(attempt_id,exam_id) SELECT id,'quiz-1' FROM attempts");
+for(const filename of await readdir('server/imported-exams').catch(()=>[])){
+if(!filename.endsWith('.json'))continue;const imported=JSON.parse(await readFile('server/imported-exams/'+filename,'utf8'));
+await query('INSERT OR IGNORE INTO exams(id,title,questions,created_by,created_at,published) VALUES(?,?,?,?,?,1)',[imported.id,imported.title,JSON.stringify(imported.questions),t.id,Date.now()]);
+await query('INSERT INTO exam_sections(exam_id,section,source_title) VALUES(?,?,?) ON CONFLICT(exam_id) DO UPDATE SET section=excluded.section,source_title=excluded.source_title',[imported.id,imported.section,imported.source_title||'']);
+}
 // Additional teacher accounts keep their passwords and class data on later deploys.
 for(const teacher of seed.additionalTeachers||[]){
 await query("INSERT OR IGNORE INTO users(id,email,name,role,password_salt,password_hash,created_at) VALUES(?,?,?,'teacher',?,?,?)",[teacher.id,teacher.email,teacher.name,teacher.salt,teacher.hash,Date.now()]);
