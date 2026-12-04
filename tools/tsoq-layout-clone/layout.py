@@ -10,6 +10,9 @@ for p in root.rglob('*.html'):
   for node in list(c.select(selectors)):
    bar.append(node.extract())
   if bar.contents:c.insert_before(bar)
+ if soup.head:
+  for old in soup.select('link[rel="icon"],link[rel="shortcut icon"]'):old.decompose()
+  icon=soup.new_tag('link',rel='icon',type='image/svg+xml',href='/favicon.svg?v=1');icon['sizes']='any';soup.head.append(icon)
  for el in soup.select('[href]'):
   ref=el['href'];u=urlparse(urljoin('https://www.tsoqprinting.com/'+str(p.relative_to(root)),ref))
   if u.hostname in ('www.tsoqprinting.com','tsoqprinting.com','tsoq-layout-clone.pages.dev') and not ref.startswith('#'):

@@ -32,7 +32,7 @@ export default {
      for(const name of ['href','src','action']){const ref=el.getAttribute(name);if(ref)el.setAttribute(name,relative(ref,url.pathname));}
      el.removeAttribute('target');
     }})
-    .on('head',{element(el){el.append('<meta name="robots" content="noindex,nofollow"><link rel="stylesheet" href="/clone.css">',{html:true});}})
+    .on('head',{element(el){el.append('<meta name="robots" content="noindex,nofollow"><link rel="icon" type="image/svg+xml" sizes="any" href="/favicon.svg?v=1"><link rel="stylesheet" href="/clone.css">',{html:true});}})
     .on('body',{element(el){el.append(SCRIPT,{html:true});}})
     .transform(response);
   } catch { return asset; }
