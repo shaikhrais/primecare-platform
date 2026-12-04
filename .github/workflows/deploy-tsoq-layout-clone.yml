@@ -26,6 +26,7 @@ jobs:
           python tools/tsoq-layout-clone/build.py
           python tools/tsoq-layout-clone/finalize.py
           python tools/tsoq-layout-clone/layout.py
+          python tools/tsoq-layout-clone/shell.py
           python tools/tsoq-layout-clone/validate.py
           node --check tools/tsoq-layout-clone/dist/app.js
           node --test tools/tsoq-layout-clone/test-worker.mjs

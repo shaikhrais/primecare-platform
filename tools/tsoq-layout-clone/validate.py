@@ -14,6 +14,11 @@ assert pages
 for p in pages:
  if p.name=='404.html':continue
  soup=BeautifulSoup(p.read_text(),'html.parser');bar=soup.select_one('#brand-bar');c=soup.select_one('#center_content')
- assert bar and c and bar.parent is c.parent, str(p)
+ assert bar and c and not c.select_one("#brand-bar"), str(p)
+ workspace=soup.select_one("#page-workspace");aside=soup.select_one("#catalog-sidebar")
+ assert workspace and aside and aside.parent is workspace and c.parent.parent is workspace,str(p)
+ assert not c.select_one("#sideNav"),str(p)
+ top=soup.select_one("#sticky-top-bar")
+ assert top and top.select_one("#headerNav") and top.select_one("#brand-bar"),str(p)
  assert not c.select('.summitlogo,.orderNow,#email,#phoneTF,#testimonials'),str(p)
  assert not soup.select('a[href^="https://www.tsoqprinting.com"],a[href^="http://www.tsoqprinting.com"]'),str(p)
