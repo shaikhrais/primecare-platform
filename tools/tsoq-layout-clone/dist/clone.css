@@ -48,3 +48,18 @@ body{padding-bottom:calc(var(--shell-bottom-height,75px) + 20px)!important}
 @media(max-width:700px){#sticky-top-bar #headerNav{width:100%!important;padding-left:0!important}#sticky-top-bar #headerNav .button{top:0;right:0}#sticky-top-bar #head-mobile{position:relative!important;top:0!important;left:0!important}#catalog-sidebar{max-height:calc(100dvh - var(--shell-top-height,200px) - var(--shell-bottom-height,110px) - 20px)}#page-bottom-bar{padding-bottom:max(8px,env(safe-area-inset-bottom))}}
 
 #catalog-sidebar{max-height:calc(100dvh - var(--shell-top-bottom,220px) - var(--shell-bottom-height,75px) - 30px)!important}
+
+/* Continuous, configurable headlines. */
+#page-bottom-bar .bottom-news{flex:1;min-width:180px;gap:10px;overflow:hidden}
+#page-bottom-bar .bottom-news>strong{flex-shrink:0;white-space:nowrap}
+.ticker-window{min-width:0;flex:1;overflow:hidden;mask-image:linear-gradient(to right,transparent,#000 12px,#000 calc(100% - 12px),transparent)}
+.ticker-track{display:flex;width:max-content;animation:headline-scroll var(--ticker-duration,36s) linear infinite;will-change:transform}
+.ticker-group{display:flex;align-items:center;flex-shrink:0;gap:0}
+#page-bottom-bar .ticker-item{display:flex;align-items:center;gap:10px;border:0!important;background:transparent!important;padding:5px 36px 5px 0;white-space:nowrap;color:#fff;font-size:14px}
+#page-bottom-bar .ticker-item span{max-width:none;white-space:nowrap;overflow:visible;text-overflow:clip;font-size:14px}
+.ticker-item b{font-size:11px;letter-spacing:.06em;color:#ffcf59}
+.ticker-window:hover .ticker-track,.ticker-window:focus-within .ticker-track,.ticker-track.paused{animation-play-state:paused}
+#page-bottom-bar #ticker-pause{font-size:12px;padding:5px 7px;flex-shrink:0}
+@keyframes headline-scroll{from{transform:translateX(0)}to{transform:translateX(-50%)}}
+@media(max-width:1150px){#page-bottom-bar{flex-wrap:wrap;gap:8px}#page-bottom-bar .bottom-news{flex-basis:100%;width:100%}#page-bottom-bar .bottom-actions{width:100%;max-width:100%;overflow-x:auto;justify-content:flex-start}}
+@media(prefers-reduced-motion:reduce){.ticker-track{animation:none;transform:none}.ticker-window{overflow-x:auto;mask-image:none}.ticker-group[aria-hidden=true]{display:none}}
