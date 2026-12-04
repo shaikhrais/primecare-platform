@@ -21,3 +21,7 @@ CREATE TABLE IF NOT EXISTS redo_requests(submission_id TEXT PRIMARY KEY REFERENC
 CREATE INDEX IF NOT EXISTS redo_student_status ON redo_requests(student_id,status);
 CREATE TABLE IF NOT EXISTS attempt_redos(attempt_id TEXT PRIMARY KEY REFERENCES attempts(id),submission_id TEXT NOT NULL REFERENCES submissions(id));
 CREATE TABLE IF NOT EXISTS exam_sessions(attempt_id TEXT PRIMARY KEY REFERENCES attempts(id),status TEXT NOT NULL DEFAULT 'paused',active_ms INTEGER NOT NULL DEFAULT 0,active_since INTEGER,last_seen INTEGER,breaks_used INTEGER NOT NULL DEFAULT 0,break_until INTEGER,pause_reason TEXT NOT NULL DEFAULT 'Ready to start',interruptions INTEGER NOT NULL DEFAULT 0,client_id TEXT,revision INTEGER NOT NULL DEFAULT 0);
+
+CREATE TABLE IF NOT EXISTS exams(id TEXT PRIMARY KEY,title TEXT NOT NULL,questions TEXT NOT NULL,created_by TEXT REFERENCES users(id),created_at INTEGER NOT NULL,published INTEGER NOT NULL DEFAULT 1);
+CREATE TABLE IF NOT EXISTS attempt_exams(attempt_id TEXT PRIMARY KEY REFERENCES attempts(id),exam_id TEXT NOT NULL REFERENCES exams(id));
+CREATE INDEX IF NOT EXISTS attempts_by_exam ON attempt_exams(exam_id,attempt_id);

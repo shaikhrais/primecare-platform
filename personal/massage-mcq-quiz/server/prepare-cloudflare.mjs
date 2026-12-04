@@ -8,6 +8,10 @@ const sql=await readFile('server/schema.sql','utf8');for(const stmt of sql.split
 const seed=JSON.parse(await readFile('server/seed.json','utf8')),t=seed.teacher,c=seed.class;
 await query("INSERT OR IGNORE INTO users(id,email,name,role,password_salt,password_hash,created_at) VALUES(?,?,?,'teacher',?,?,?)",[t.id,t.email,t.name,t.salt,t.hash,Date.now()]);
 await query('INSERT OR IGNORE INTO classes(id,teacher_id,name,code_hash) VALUES(?,?,?,?)',[c.id,t.id,c.name,c.codeHash]);
+const explanations=JSON.parse(await readFile('server/explanations.json','utf8'));
+const questions=JSON.parse(await readFile('questions.json','utf8')).map(q=>({...q,explanation:explanations[q.id]}));
+await query('INSERT OR IGNORE INTO exams(id,title,questions,created_by,created_at,published) VALUES(?,?,?,?,?,1)',['quiz-1','Quiz 1 · Massage Therapy',JSON.stringify(questions),t.id,Date.now()]);
+await query("INSERT OR IGNORE INTO attempt_exams(attempt_id,exam_id) SELECT id,'quiz-1' FROM attempts");
 // Additional teacher accounts keep their passwords and class data on later deploys.
 for(const teacher of seed.additionalTeachers||[]){
 await query("INSERT OR IGNORE INTO users(id,email,name,role,password_salt,password_hash,created_at) VALUES(?,?,?,'teacher',?,?,?)",[teacher.id,teacher.email,teacher.name,teacher.salt,teacher.hash,Date.now()]);
@@ -24,6 +28,7 @@ await query(`DELETE FROM attempt_redos WHERE attempt_id IN (SELECT id FROM attem
 await query(`DELETE FROM redo_requests WHERE student_id IN (${testUser})`);
 await query(`DELETE FROM submission_feedback WHERE submission_id IN (SELECT id FROM submissions WHERE student_id IN (${testUser}))`);
 await query(`DELETE FROM exam_sessions WHERE attempt_id IN (SELECT id FROM attempts WHERE student_id IN (${testUser}))`);
+await query(`DELETE FROM attempt_exams WHERE attempt_id IN (SELECT id FROM attempts WHERE student_id IN (${testUser}))`);
 for (const [table,column] of [['password_resets','user_id'],['sessions','user_id'],['submissions','student_id'],['attempts','student_id'],['enrollments','student_id']]) await query(`DELETE FROM ${table} WHERE ${column} IN (${testUser})`);
 await query("DELETE FROM users WHERE email='quiz-system-check@testing.invalid' AND name='System Check (test)' AND role='student'");
 console.log('Removed reserved system verification records');
