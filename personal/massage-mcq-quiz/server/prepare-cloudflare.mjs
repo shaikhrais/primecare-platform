@@ -8,6 +8,11 @@ const sql=await readFile('server/schema.sql','utf8');for(const stmt of sql.split
 const seed=JSON.parse(await readFile('server/seed.json','utf8')),t=seed.teacher,c=seed.class;
 await query("INSERT OR IGNORE INTO users(id,email,name,role,password_salt,password_hash,created_at) VALUES(?,?,?,'teacher',?,?,?)",[t.id,t.email,t.name,t.salt,t.hash,Date.now()]);
 await query('INSERT OR IGNORE INTO classes(id,teacher_id,name,code_hash) VALUES(?,?,?,?)',[c.id,t.id,c.name,c.codeHash]);
+// Additional teacher accounts keep their passwords and class data on later deploys.
+for(const teacher of seed.additionalTeachers||[]){
+await query("INSERT OR IGNORE INTO users(id,email,name,role,password_salt,password_hash,created_at) VALUES(?,?,?,'teacher',?,?,?)",[teacher.id,teacher.email,teacher.name,teacher.salt,teacher.hash,Date.now()]);
+await query("INSERT OR IGNORE INTO classes(id,teacher_id,name,code_hash) SELECT ?,id,?,? FROM users WHERE email=? AND role='teacher'",[teacher.class.id,teacher.class.name,teacher.class.codeHash,teacher.email]);
+}
 await query('DELETE FROM sessions WHERE expires_at < ?',[Date.now()]);await query('DELETE FROM auth_limits WHERE expires_at < ?',[Date.now()]);
 await writeFile('wrangler.json',JSON.stringify({name:'ray-massage-mcq',pages_build_output_dir:'./dist',compatibility_date:'2026-12-03',d1_databases:[{binding:'DB',database_name:name,database_id:databaseId}],services:[{binding:'MAILER',service:'ray-massage-mcq-mailer'}]},null,2));console.log('Account database migrated; teacher and class initialized without replacing existing accounts');
 
