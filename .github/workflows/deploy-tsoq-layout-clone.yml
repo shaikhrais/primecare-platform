@@ -1,0 +1,46 @@
+name: Deploy TSOQ Layout Clone
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: tsoq-layout-clone-pages
+  cancel-in-progress: false
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: tools/tsoq-layout-clone
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Prepare clone and validate assets
+        run: |
+          python -m pip install beautifulsoup4 pillow
+          python tools/tsoq-layout-clone/build.py
+          python tools/tsoq-layout-clone/finalize.py
+          python tools/tsoq-layout-clone/validate.py
+          node --check tools/tsoq-layout-clone/dist/app.js
+      - uses: actions/upload-artifact@v4
+        with:
+          name: tsoq-layout-clone-pages
+          path: tools/tsoq-layout-clone/dist
+          retention-days: 30
+      - name: Publish only tsoq-layout-clone
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          test -n "$CLOUDFLARE_API_TOKEN"
+          test -n "$CLOUDFLARE_ACCOUNT_ID"
+          npx --yes wrangler@4.68.1 pages deploy tools/tsoq-layout-clone/dist --project-name=tsoq-layout-clone --branch=main --commit-hash="$GITHUB_SHA"
+      - name: Verify published loader
+        run: |
+          curl --fail --retry 8 --retry-delay 5 --location https://tsoq-layout-clone.pages.dev/config.js | grep -q '3000'
+          curl --fail --retry 8 --retry-delay 5 --location https://tsoq-layout-clone.pages.dev/app.js | grep -q 'page-loader'
