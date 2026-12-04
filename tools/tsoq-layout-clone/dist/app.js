@@ -12,7 +12,7 @@
  settings.querySelector('form').onsubmit=e=>{e.preventDefault();if(!input.checkValidity())return;delay=Math.round(Number(input.value)*1000);localStorage.setItem(key,String(delay));settings.querySelector('#settings-feedback').textContent=`Saved: ${delay/1000} second${delay===1000?'':'s'}`;};
  settings.querySelector('#delay-reset').onclick=()=>{delay=3000;input.value=3;localStorage.removeItem(key);settings.querySelector('#settings-feedback').textContent='Reset to 3 seconds';};
  const notice=document.createElement('div');notice.id='clone-notice';notice.textContent='Layout preview · Independent clone · Orders and payments are disabled';document.body.prepend(notice);
- function busy(on){overlay.classList.toggle('visible',on);content()?.setAttribute('aria-busy',String(on));if(content())content().inert=on;}
+ function busy(on){if(on&&content()){const rect=content().getBoundingClientRect();overlay.style.top=Math.max(0,rect.top)+'px';overlay.style.left=Math.max(0,rect.left)+'px';overlay.style.width=rect.width+'px';overlay.style.right='auto';}overlay.classList.toggle('visible',on);content()?.setAttribute('aria-busy',String(on));if(content())content().inert=on;}
  function styles(doc){document.querySelectorAll('[data-page-style]').forEach(e=>e.remove());document.querySelectorAll('head > style').forEach(e=>e.remove());doc.querySelectorAll('head > style').forEach(s=>{const c=s.cloneNode(true);c.dataset.pageStyle='true';document.head.append(c);});doc.querySelectorAll('head link[rel="stylesheet"]').forEach(s=>{if(!Array.from(document.querySelectorAll('link[rel="stylesheet"]')).some(l=>l.href===s.href))document.head.append(s.cloneNode(true));});}
  function hashScroll(url){if(url.hash){document.getElementById(decodeURIComponent(url.hash.slice(1)))?.scrollIntoView();}else window.scrollTo({top:0,behavior:'instant'});}
  async function navigate(url,push=true){
@@ -20,12 +20,14 @@
   try{
    const [res]=await Promise.all([fetch(url.pathname+url.search,{signal:controller.signal}),new Promise(r=>setTimeout(r,delay))]);
    if(!res.ok)throw Error('Page not available');
-   const doc=new DOMParser().parseFromString(await res.text(),'text/html');const next=doc.querySelector('#center_content');if(!next)throw Error('This page cannot be loaded');if(n!==seq)return;
+   const doc=new DOMParser().parseFromString(await res.text(),'text/html');const next=doc.querySelector('#center_content');next?.querySelectorAll('.summitlogo,.orderNow,#email,#phoneTF,#phone,#testimonials').forEach(e=>{e.remove();});if(!next)throw Error('This page cannot be loaded');if(n!==seq)return;
    styles(doc);content().replaceWith(next);document.title=doc.title;if(push)history.pushState({},'',url.pathname+url.search+url.hash);busy(false);init();hashScroll(url);
   }catch(err){if(n!==seq||err.name==='AbortError')return;busy(false);const box=document.createElement('div');box.className='load-error';box.setAttribute('role','alert');box.textContent='This page could not load. Please try again.';const close=document.createElement('button');close.textContent='Dismiss';close.onclick=()=>box.remove();box.append(close);content()?.prepend(box);}
  }
+ function mountBrandBar(){const c=content();if(!c||document.querySelector('#brand-bar'))return;const bar=document.createElement('header');bar.id='brand-bar';bar.setAttribute('aria-label','Company logo and quick links');c.querySelectorAll('.summitlogo,.orderNow,#email,#phoneTF,#phone,#testimonials').forEach(e=>{bar.append(e);});c.before(bar);}
+ mountBrandBar();
  function init(){
-  document.querySelectorAll('a').forEach(a=>{const u=new URL(a.href,location.href);if(u.origin===location.origin)a.removeAttribute('target');});
+  document.querySelectorAll('a').forEach(a=>{let u=new URL(a.href,location.href);if(['www.tsoqprinting.com','tsoqprinting.com'].includes(u.hostname)){a.setAttribute('href',u.pathname+u.search+u.hash);u=new URL(a.href,location.href);}if(u.origin===location.origin)a.removeAttribute('target');});
   document.querySelectorAll('input[placeholder="Search Products"]').forEach(i=>{i.oninput=()=>{const term=i.value.toLowerCase();document.querySelectorAll('#menu li:not(#searchMobile)').forEach(li=>{li.hidden=!!term&&!li.textContent.toLowerCase().includes(term);});};});
   
  }

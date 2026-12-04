@@ -7,7 +7,13 @@ for p in pages:
  for el in s.select('script[src],link[rel="stylesheet"],img[src]'):
   ref=el.get('src',el.get('href',''))
   if ref.startswith('/') and not (root/urllib.parse.unquote(urllib.parse.urlparse(ref).path.lstrip('/'))).exists():issues.append((str(p.relative_to(root)),ref))
- assert s.select_one('script[src="/app.js"]'),str(p)
+ if p.name!='404.html':assert s.select_one('script[src="/app.js"]'),str(p)
  assert not s.select('script[src*="googletagmanager"]')
 print(json.dumps({'pages':len(pages),'missingAssets':issues},indent=2))
 assert pages
+for p in pages:
+ if p.name=='404.html':continue
+ soup=BeautifulSoup(p.read_text(),'html.parser');bar=soup.select_one('#brand-bar');c=soup.select_one('#center_content')
+ assert bar and c and bar.parent is c.parent, str(p)
+ assert not c.select('.summitlogo,.orderNow,#email,#phoneTF,#testimonials'),str(p)
+ assert not soup.select('a[href^="https://www.tsoqprinting.com"],a[href^="http://www.tsoqprinting.com"]'),str(p)
