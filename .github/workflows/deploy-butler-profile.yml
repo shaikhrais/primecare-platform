@@ -1,0 +1,76 @@
+name: Deploy Butler Mortgage profile to separate Cloudflare Pages
+on:
+  push:
+    branches: [main]
+    paths:
+      - personal-butler-profile/**
+      - .github/workflows/deploy-butler-profile.yml
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: butler-profile-cloudflare-pages
+  cancel-in-progress: false
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment: production
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      PAGES_PROJECT: ray-butler-profile
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Validate separate portfolio
+        shell: python
+        run: |
+          import pathlib, hashlib, json, os
+          root=pathlib.Path('personal-butler-profile')
+          html=(root/'index.html').read_bytes()
+          assert b'<section id="reels">' in html
+          assert b'assets/mortgage-renewal-en.mp4' in html
+          assert b'assets/mortgage-renewal-fr.mp4' in html
+          for name in ('en','fr'):
+              assert b'ftyp' in (root/f'assets/mortgage-renewal-{name}.mp4').read_bytes()[:64]
+          (root/'build.json').write_text(json.dumps({'commit':os.environ['GITHUB_SHA'],'sha256':hashlib.sha256(html).hexdigest()}))
+      - name: Ensure separate Pages project exists
+        shell: python
+        run: |
+          import os,json,urllib.request,urllib.error
+          token=os.environ['CLOUDFLARE_API_TOKEN']; account=os.environ['CLOUDFLARE_ACCOUNT_ID']
+          assert token and account
+          name=os.environ['PAGES_PROJECT']
+          base=f'https://api.cloudflare.com/client/v4/accounts/{account}/pages/projects'
+          def call(url,data=None):
+              req=urllib.request.Request(url,data=None if data is None else json.dumps(data).encode(),headers={'Authorization':'Bearer '+token,'Content-Type':'application/json'})
+              with urllib.request.urlopen(req,timeout=30) as resp: return json.load(resp)
+          try: result=call(base+'/'+name)
+          except urllib.error.HTTPError as error:
+              if error.code!=404: raise
+              result=call(base,{'name':name,'production_branch':'main'})
+          assert result.get('success')
+          project=result['result']
+          assert project['name']==name and project['production_branch']=='main' and not project.get('source')
+      - name: Publish only the separate Butler portfolio
+        run: npx --yes wrangler@3.90.0 pages deploy personal-butler-profile --project-name="$PAGES_PROJECT" --branch=main --commit-hash="$GITHUB_SHA"
+      - name: Verify published files
+        shell: python
+        run: |
+          import os, time, hashlib, pathlib, json, sys
+          sys.path.insert(0,os.getcwd())
+          from tools.deployment.http_client import read_public_asset
+          root=pathlib.Path('personal-butler-profile')
+          base='https://'+os.environ['PAGES_PROJECT']+'.pages.dev/'
+          for attempt in range(12):
+              try:
+                  for path in ['build.json','index.html','assets/mortgage-renewal-en.mp4','assets/mortgage-renewal-fr.mp4']:
+                      remote=read_public_asset(base+path+'?build='+os.environ['GITHUB_SHA'])
+                      assert hashlib.sha256(remote).digest()==hashlib.sha256((root/path).read_bytes()).digest()
+                  break
+              except Exception:
+                  if attempt==11: raise
+                  time.sleep(5)
