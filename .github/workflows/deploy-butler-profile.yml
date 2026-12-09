@@ -68,7 +68,8 @@ jobs:
           for attempt in range(12):
               try:
                   for path in ['build.json','index.html','assets/mortgage-renewal-en.mp4','assets/mortgage-renewal-fr.mp4']:
-                      remote=read_public_asset(base+path+'?build='+os.environ['GITHUB_SHA'])
+                      remote_path='' if path=='index.html' else path
+                      remote=read_public_asset(base+remote_path+'?build='+os.environ['GITHUB_SHA'])
                       assert hashlib.sha256(remote).digest()==hashlib.sha256((root/path).read_bytes()).digest()
                   break
               except Exception:
