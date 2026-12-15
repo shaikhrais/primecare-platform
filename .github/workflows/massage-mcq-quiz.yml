@@ -25,6 +25,8 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
+      - name: Verify RMT paper import and preserve existing exam data
+        run: node personal/massage-mcq-quiz/server/test-rmt-practice.mjs
       - name: Ensure quiz Pages project exists
         shell: bash
         run: |
