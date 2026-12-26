@@ -355,3 +355,9 @@ test('independent registered menu hosts have unique aria-controls targets',()=>{
   assert.equal(document.getElementById(a.id),a);assert.equal(document.getElementById(b.id),b);
  }finally{second.dispose();kit.dispose();}
 });
+
+test('existing menu panel ID collision fails before reserving the trigger and allows corrected retry',()=>{
+ const {kit,root,document}=fixture();const other=document.createElement('div');other.id='component-catalogue-menu-panel';document.body.append(other);
+ try{assert.throws(()=>kit.menu([{label:'Action',action:()=>{}}]),/Duplicate governed component identifier/);assert.equal(root.childElementCount,0);other.remove();root.append(kit.menu([{label:'Action',action:()=>{}}]));assert.equal(root.querySelector('button').getAttribute('aria-controls'),root.querySelector('[role=menu]').id);}
+ finally{other.remove();kit.dispose();}
+});
