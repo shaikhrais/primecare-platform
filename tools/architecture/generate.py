@@ -61,12 +61,12 @@ def project_inventory():
                              'group':'websites','runtime':'Registered TypeScript website',
                              'dependencies':{'typescript-web-runtime':'registered build entry'},'local_dependencies':[]})
     names = {p['name']: p for p in projects}
-    roots = {p['root']: p for p in projects}
+    roots = {(p['root'], p['runtime']): p for p in projects}
     for p in projects:
         for name, value in p['dependencies'].items():
             target = None
             if isinstance(value, dict) and 'path' in value:
-                target = roots.get(str((ROOT / p['root'] / value['path']).resolve().relative_to(ROOT)))
+                target = roots.get((str((ROOT / p['root'] / value['path']).resolve().relative_to(ROOT)), p['runtime']))
             elif name in names: target = names[name]
             if target: p['local_dependencies'].append(target['name'])
     return projects, names
@@ -115,6 +115,41 @@ def governance_inventory():
 
 MAX_DEPENDENCIES_PER_MAP = 12
 
+def project_base_slug(project):
+    return re.sub('[^a-zA-Z0-9-]', '-', project['root'] + ('-' + project['name'] if project['group']=='websites' else ''))
+
+def map_page_count(project):
+    return max(1, (len(project['local_dependencies']) + MAX_DEPENDENCIES_PER_MAP - 1) // MAX_DEPENDENCIES_PER_MAP)
+
+def assign_project_map_slugs(projects):
+    """Give co-located Dart and Node manifests distinct map identities.
+
+    Previously the later manifest overwrote the earlier map on disk. Preserve
+    the existing last manifest's URL when practical; earlier manifests get a
+    deterministic suffix. Reserve all continuation slugs before writing files.
+    """
+    groups = {}
+    for project in projects:
+        groups.setdefault(project_base_slug(project), []).append(project)
+    used = {'worker-request', 'dart-gateway'}
+    def assign(project, preferred):
+        slug = preferred
+        index = 1
+        while True:
+            page_slugs = {slug} | {f'{slug}-part-{page}' for page in range(2, map_page_count(project)+1)}
+            if not used.intersection(page_slugs):
+                used.update(page_slugs)
+                project['map_slug'] = slug
+                return
+            index += 1
+            slug = f'{preferred}-map-{index}'
+    for base, group in groups.items():
+        assign(group[-1], base)
+    for base, group in groups.items():
+        for project in group[:-1]:
+            suffix = 'dart' if project['runtime']=='Dart / Flutter' else 'node'
+            assign(project, f'{base}-{suffix}')
+
 def project_maps(project, names):
     """Split wide dependency graphs without losing a single manifest edge.
 
@@ -122,7 +157,7 @@ def project_maps(project, names):
     oversized maps can also be impractical to navigate. Keep page one at the
     original slug and publish every continuation in the same searchable index.
     """
-    slug = re.sub('[^a-zA-Z0-9-]', '-', project['root'] + ('-' + project['name'] if project['group']=='websites' else ''))
+    slug = project.get('map_slug') or project_base_slug(project)
     kind = 'cloud' if project['runtime']=='Cloudflare Worker' else ('frontend' if project['group'] in {'apps','websites'} else 'backend')
     dependencies = project['local_dependencies']
     groups = [dependencies[i:i+MAX_DEPENDENCIES_PER_MAP]
@@ -155,6 +190,7 @@ def generate():
     if subprocess.run(['git','diff','--quiet','HEAD','--','apps','services','packages','websites','cloudflare','.agents/governance/governance.db'],cwd=ROOT).returncode:
         raise SystemExit('Commit runtime/source or governance edits before generating revision-backed evidence.')
     projects, names = project_inventory()
+    assign_project_map_slugs(projects)
     maps = []
     for p in projects:
         pages = project_maps(p, names)

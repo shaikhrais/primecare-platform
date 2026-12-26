@@ -39,4 +39,26 @@ class ProjectMapsTest(unittest.TestCase):
                     seen.extend(n['label'] for n in nodes[1:])
                 self.assertEqual(seen,dep_names)
 
+    def test_colocated_dart_node_manifest_and_path_dependencies(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root=Path(directory)
+            for name in ('source','target'):
+                folder=root/'packages'/name
+                folder.mkdir(parents=True)
+                deps='dependencies:\n  dart_target:\n    path: ../target\n' if name=='source' else ''
+                (folder/'pubspec.yaml').write_text(f'name: dart_{name}\n'+deps)
+                (folder/'package.json').write_text(json.dumps({'name':f'@node/{name}','dependencies':{'@node/target':'workspace:*'} if name=='source' else {}}))
+            with patch.object(generate,'ROOT',root), patch.object(generate,'OUT',root/'generated'):
+                projects,names=generate.project_inventory()
+                generate.assign_project_map_slugs(projects)
+                maps=[m for project in projects for m in generate.project_maps(project,names)]
+                self.assertEqual(names['dart_source']['local_dependencies'],['dart_target'])
+                self.assertEqual(names['@node/source']['local_dependencies'],['@node/target'])
+                self.assertEqual(names['@node/source']['map_slug'],'packages-source')
+                self.assertEqual(names['dart_source']['map_slug'],'packages-source-dart')
+                self.assertEqual(len({m['slug'] for m in maps}),4)
+                for project in projects:
+                    doc=json.loads((generate.OUT/project['map_slug']/'candidate.json').read_text())
+                    self.assertEqual(doc['components'][0]['sources'][0]['path'],project['manifest'])
+
 if __name__ == '__main__': unittest.main()
