@@ -118,6 +118,7 @@ REVIEWED_PRODUCTION_CONSUMERS = frozenset((
     'cloudflare/workers/src/account-preferences.ts',
     'cloudflare/workers/src/business-tasks/endpoint-policy.ts',
     'cloudflare/workers/src/vapi-administration-policy.ts',
+    'cloudflare/workers/src/code-admin-ems-policy.ts',
     'cloudflare/workers/src/look/access.ts',
     'packages/database/migrations/20261025_internal_call_context.sql',
     'packages/database/migrations/20261025_internal_call_permission_indexes.sql',
