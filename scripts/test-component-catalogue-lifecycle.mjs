@@ -4,7 +4,7 @@ import {build} from 'esbuild';
 import {parseHTML} from 'linkedom';
 
 const built=await build({entryPoints:['packages/primecare_ui/web/component-catalogue.ts'],bundle:true,platform:'node',format:'esm',write:false});
-const {PrimeComponentFactory}=await import('data:text/javascript;base64,'+Buffer.from(built.outputFiles[0].text).toString('base64'));
+const {PrimeComponentFactory,catalogueRegistration}=await import('data:text/javascript;base64,'+Buffer.from(built.outputFiles[0].text).toString('base64'));
 const shellBuilt=await build({entryPoints:['packages/primecare_ui/web/shell-utilities.ts'],bundle:true,platform:'node',format:'esm',write:false});
 const {ShellUtilitiesView}=await import('data:text/javascript;base64,'+Buffer.from(shellBuilt.outputFiles[0].text).toString('base64'));
 const settle=()=>new Promise(resolve=>setImmediate(resolve));
@@ -342,3 +342,22 @@ test('failed factory startup never removes an existing shared stylesheet',()=>{
 });
 
 for(const failure of [Error('dialog close'),null,undefined])test('catalogue closes every dialog and timer after cleanup failure '+String(failure),()=>{const {kit,root}=fixture();let dialogs=0,timers=0;root.textContent='Private catalogue';kit.dialogs.add({close(){throw failure;}});kit.dialogs.add({close(){dialogs++;}});kit.timers.add(()=>timers++);let caught=false;try{kit.dispose();}catch(error){caught=true;assert.equal(error,failure);}assert.equal(caught,true);assert.equal(dialogs,1);assert.equal(timers,1);assert.equal(kit.dialogs.size,0);assert.equal(kit.timers.size,0);assert.equal(root.childNodes.length,0);assert.equal(root.hasAttribute('data-pc-catalogue'),false);const next=new PrimeComponentFactory(root,'replacement');root.textContent='Replacement';kit.dispose();assert.equal(root.textContent,'Replacement');next.dispose();});
+
+test('independent registered menu hosts have unique aria-controls targets',()=>{
+ const {kit,root,document}=fixture();const secondRoot=document.createElement('main');document.body.append(secondRoot);
+ const metadata=catalogueRegistration('en').metadata;
+ const secondRegistration={...metadata,controls:metadata.controls.map(c=>({...c,testId:c.testId+'-second'}))};
+ const second=new PrimeComponentFactory(secondRoot,'second-menu-host','en',secondRegistration);
+ try{root.append(kit.menu([{label:'First action',action:()=>{}}]));secondRoot.append(second.menu([{label:'Second action',action:()=>{}}]));
+  const a=root.querySelector('[role=menu]'),b=secondRoot.querySelector('[role=menu]');const ta=root.querySelector('button'),tb=secondRoot.querySelector('button');
+  assert.notEqual(a.id,b.id,'separate registered hosts cannot share menu panel IDs');
+  assert.equal(ta.getAttribute('aria-controls'),a.id);assert.equal(tb.getAttribute('aria-controls'),b.id);
+  assert.equal(document.getElementById(a.id),a);assert.equal(document.getElementById(b.id),b);
+ }finally{second.dispose();kit.dispose();}
+});
+
+test('existing menu panel ID collision fails before reserving the trigger and allows corrected retry',()=>{
+ const {kit,root,document}=fixture();const other=document.createElement('div');other.id='component-catalogue-menu-panel';document.body.append(other);
+ try{assert.throws(()=>kit.menu([{label:'Action',action:()=>{}}]),/Duplicate governed component identifier/);assert.equal(root.childElementCount,0);other.remove();root.append(kit.menu([{label:'Action',action:()=>{}}]));assert.equal(root.querySelector('button').getAttribute('aria-controls'),root.querySelector('[role=menu]').id);}
+ finally{other.remove();kit.dispose();}
+});
