@@ -27,7 +27,13 @@ def render(candidate):
     return {'diagram':candidate.parent.name,'passed':run.returncode==0 and receipt.get('ok') is True,
             'gates':receipt.get('gates',{}),'diagnostics':receipt.get('diagnostics',[])}
 
-candidates = sorted(OUT.glob('*/candidate.json'))
+# Only the current inventory's candidates belong to this build; previous
+# partition pages can remain on disk if the manifest shrinks.
+inventory = json.loads((OUT/'inventory.json').read_text())
+slugs = [item['slug'] for item in inventory['diagrams']]
+if not slugs or len(slugs) != len(set(slugs)):
+    raise SystemExit('Architecture inventory has missing or duplicate diagram identities.')
+candidates = sorted(OUT / slug / 'candidate.json' for slug in slugs)
 with concurrent.futures.ThreadPoolExecutor(max_workers=4) as pool:
     results = list(pool.map(render,candidates))
 summary = {'archify_revision':actual,'passed':sum(r['passed'] for r in results),'total':len(results),'diagrams':results}
