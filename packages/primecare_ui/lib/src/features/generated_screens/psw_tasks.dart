@@ -5,22 +5,12 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:primecare_ui/primecare_ui.dart';
 import 'package:flutter_core/flutter_core.dart';
+import '../workspace/unverified_role_read_status.dart';
 
-final psw_tasksDataProvider = FutureProvider.autoDispose<Map<String, dynamic>>((ref) async {
-  final api = ref.read(apiClientProvider);
-  try {
-    // API Endpoint: GET /v1/psw-tasks
-    final response = await api.get('/v1/psw-tasks');
-    return response.data is Map ? Map<String, dynamic>.from(response.data as Map) : {};
-  } catch (_) {
-    return {
-      'status': 'success',
-      'screen_code': 'psw_tasks',
-      'role_code': 'psw',
-      'timestamp': DateTime.now().toIso8601String(),
-    };
-  }
-});
+final psw_tasksDataProvider = FutureProvider.autoDispose<UnverifiedRoleReadState>((ref) {
+  final api = ref.watch(apiClientProvider);
+  return readUnverifiedRoleWorkspace(api, '/v1/psw-tasks');
+}, retry: (_, __) => null);
 
 /// PswTasksScreen - Governed screen implementation for PrimeCare UI Client (Personal Support Worker (PSW)).
 /// Business Purpose: Provides a dedicated management interface within the PrimeCare UI Client module to enable Personal Support Worker (PSW) personnel to oversee, audit, and coordinate operations related to pswtasksscreen.
@@ -56,12 +46,19 @@ class PswTasksScreen extends GovernedConsumerWidget {
               ),
             ),
             const SizedBox(width: 12),
-            Text(
-              'TaskListScreen',
-              style:  TextStyle(
-                color: theme.colors.onSurface,
-                fontWeight: FontWeight.bold,
-                fontSize: 17,
+            Expanded(
+              child: Tooltip(
+                message: 'TaskListScreen',
+                child: Text(
+                  'TaskListScreen',
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    color: theme.colors.onSurface,
+                    fontWeight: FontWeight.bold,
+                    fontSize: 17,
+                  ),
+                ),
               ),
             ),
           ],
@@ -72,6 +69,8 @@ class PswTasksScreen extends GovernedConsumerWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
+            UnverifiedRoleReadStatus(status: dataState),
+            const SizedBox(height: 16),
             // 1. SPECIFIC BUSINESS PURPOSE & USER STORY HEADER CARD
             Container(
               width: double.infinity,
@@ -84,8 +83,10 @@ class PswTasksScreen extends GovernedConsumerWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  Wrap(
+                    alignment: WrapAlignment.spaceBetween,
+                    spacing: 8,
+                    runSpacing: 8,
                     children: [
                       Text(
                         'Target Role: Personal Support Worker (PSW)',
@@ -93,8 +94,8 @@ class PswTasksScreen extends GovernedConsumerWidget {
                       ),
                       Container(
                         padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                        decoration: BoxDecoration(color:  theme.colors.success.withOpacity(0.1), borderRadius: BorderRadius.circular(6)),
-                        child:  Text('100% READY', style: TextStyle(color: theme.colors.success, fontSize: 10, fontWeight: FontWeight.bold)),
+                        decoration: BoxDecoration(color:  theme.colors.outline.withOpacity(0.1), borderRadius: BorderRadius.circular(6)),
+                        child:  Text('NOT VERIFIED', style: TextStyle(color: theme.colors.onSurfaceVariant, fontSize: 10, fontWeight: FontWeight.bold)),
                       ),
                     ],
                   ),
@@ -121,10 +122,13 @@ class PswTasksScreen extends GovernedConsumerWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            alignment: WrapAlignment.spaceBetween,
             children: [
-              Row(
+              Wrap(
+                spacing: 8,
                 children: [
                    Icon(Icons.dashboard_customize_outlined, color: theme.colors.primary, size: 20),
                   const SizedBox(width: 8),
@@ -167,16 +171,10 @@ class PswTasksScreen extends GovernedConsumerWidget {
                 ),
                 Semantics(
                   label: lbl.toLowerCase().replaceAll(' ', '_'),
-                  child: ElevatedButton(
+                  child: PrimeButton.secondary(
                     key: Key('btn_${lbl.toLowerCase().replaceAll(' ', '_')}'),
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor:  theme.colors.primary,
-                      elevation: 0,
-                      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
-                    ),
-                    onPressed: () {},
-                    child:  Text('Execute Action', style: TextStyle(color: theme.colors.onPrimary, fontSize: 11, fontWeight: FontWeight.bold)),
+                    label: 'Unavailable',
+                    onPressed: null,
                   ),
                 ),
               ],
@@ -198,10 +196,13 @@ class PswTasksScreen extends GovernedConsumerWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            alignment: WrapAlignment.spaceBetween,
             children: [
-              Row(
+              Wrap(
+                spacing: 8,
                 children: [
                    Icon(Icons.dashboard_customize_outlined, color: theme.colors.primary, size: 20),
                   const SizedBox(width: 8),
@@ -244,16 +245,10 @@ class PswTasksScreen extends GovernedConsumerWidget {
                 ),
                 Semantics(
                   label: lbl.toLowerCase().replaceAll(' ', '_'),
-                  child: ElevatedButton(
+                  child: PrimeButton.secondary(
                     key: Key('btn_${lbl.toLowerCase().replaceAll(' ', '_')}'),
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor:  theme.colors.primary,
-                      elevation: 0,
-                      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
-                    ),
-                    onPressed: () {},
-                    child:  Text('Execute Action', style: TextStyle(color: theme.colors.onPrimary, fontSize: 11, fontWeight: FontWeight.bold)),
+                    label: 'Unavailable',
+                    onPressed: null,
                   ),
                 ),
               ],
@@ -275,10 +270,13 @@ class PswTasksScreen extends GovernedConsumerWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            alignment: WrapAlignment.spaceBetween,
             children: [
-              Row(
+              Wrap(
+                spacing: 8,
                 children: [
                    Icon(Icons.dashboard_customize_outlined, color: theme.colors.primary, size: 20),
                   const SizedBox(width: 8),
@@ -321,16 +319,10 @@ class PswTasksScreen extends GovernedConsumerWidget {
                 ),
                 Semantics(
                   label: lbl.toLowerCase().replaceAll(' ', '_'),
-                  child: ElevatedButton(
+                  child: PrimeButton.secondary(
                     key: Key('btn_${lbl.toLowerCase().replaceAll(' ', '_')}'),
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor:  theme.colors.primary,
-                      elevation: 0,
-                      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
-                    ),
-                    onPressed: () {},
-                    child:  Text('Execute Action', style: TextStyle(color: theme.colors.onPrimary, fontSize: 11, fontWeight: FontWeight.bold)),
+                    label: 'Unavailable',
+                    onPressed: null,
                   ),
                 ),
               ],
@@ -352,10 +344,13 @@ class PswTasksScreen extends GovernedConsumerWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            alignment: WrapAlignment.spaceBetween,
             children: [
-              Row(
+              Wrap(
+                spacing: 8,
                 children: [
                    Icon(Icons.dashboard_customize_outlined, color: theme.colors.primary, size: 20),
                   const SizedBox(width: 8),
@@ -398,16 +393,10 @@ class PswTasksScreen extends GovernedConsumerWidget {
                 ),
                 Semantics(
                   label: lbl.toLowerCase().replaceAll(' ', '_'),
-                  child: ElevatedButton(
+                  child: PrimeButton.secondary(
                     key: Key('btn_${lbl.toLowerCase().replaceAll(' ', '_')}'),
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor:  theme.colors.primary,
-                      elevation: 0,
-                      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
-                    ),
-                    onPressed: () {},
-                    child:  Text('Execute Action', style: TextStyle(color: theme.colors.onPrimary, fontSize: 11, fontWeight: FontWeight.bold)),
+                    label: 'Unavailable',
+                    onPressed: null,
                   ),
                 ),
               ],
@@ -429,10 +418,13 @@ class PswTasksScreen extends GovernedConsumerWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            alignment: WrapAlignment.spaceBetween,
             children: [
-              Row(
+              Wrap(
+                spacing: 8,
                 children: [
                    Icon(Icons.dashboard_customize_outlined, color: theme.colors.primary, size: 20),
                   const SizedBox(width: 8),
@@ -475,16 +467,10 @@ class PswTasksScreen extends GovernedConsumerWidget {
                 ),
                 Semantics(
                   label: lbl.toLowerCase().replaceAll(' ', '_'),
-                  child: ElevatedButton(
+                  child: PrimeButton.secondary(
                     key: Key('btn_${lbl.toLowerCase().replaceAll(' ', '_')}'),
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor:  theme.colors.primary,
-                      elevation: 0,
-                      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
-                    ),
-                    onPressed: () {},
-                    child:  Text('Execute Action', style: TextStyle(color: theme.colors.onPrimary, fontSize: 11, fontWeight: FontWeight.bold)),
+                    label: 'Unavailable',
+                    onPressed: null,
                   ),
                 ),
               ],
@@ -515,7 +501,7 @@ class PswTasksScreen extends GovernedConsumerWidget {
                   const SizedBox(height: 4),
                    Text('• Cypress Selector: data-cy="screen-psw-tasks"', style: TextStyle(color: theme.colors.inverseOnSurface, fontSize: 12, fontFamily: 'monospace')),
                   const SizedBox(height: 4),
-                   Text('• Accessibility WCAG 2.2 AA: PASSED (Keyboard Nav & ARIA Labeled)', style: TextStyle(color: theme.colors.inverseOnSurface, fontSize: 12)),
+                   Text('• Accessibility: NOT VERIFIED', style: TextStyle(color: theme.colors.inverseOnSurface, fontSize: 12)),
                 ],
               ),
             ),

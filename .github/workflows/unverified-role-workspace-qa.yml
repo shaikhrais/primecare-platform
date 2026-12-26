@@ -1,0 +1,38 @@
+name: Unverified role workspace honesty QA
+on:
+  pull_request:
+    paths:
+      - 'packages/primecare_ui/lib/src/features/workspace/unverified_role_read_status.dart'
+      - 'packages/primecare_ui/lib/src/features/generated_screens/psw_shift_tracker.dart'
+      - 'packages/primecare_ui/lib/src/features/generated_screens/psw_tasks.dart'
+      - 'packages/primecare_ui/lib/src/features/generated_screens/clinical_director_reports.dart'
+      - 'packages/primecare_ui/test/unverified_role_workspace_test.dart'
+      - 'apps/primecare_corporate/lib/features/*/screens/*_dashboard_screen.dart'
+      - 'apps/primecare_corporate/test/unverified_dashboard_scaffold_test.dart'
+      - '.github/workflows/unverified-role-workspace-qa.yml'
+permissions:
+  contents: read
+jobs:
+  widget-fixtures:
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    env:
+      CI: 'true'
+      FLUTTER_SUPPRESS_ANALYTICS: 'true'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.41.5'
+          channel: stable
+          cache: true
+      - name: Test actual generated PSW and clinical role widgets with synthetic API
+        working-directory: packages/primecare_ui
+        run: |
+          flutter pub get
+          flutter test test/unverified_role_workspace_test.dart
+      - name: Test actual corporate dashboard scaffold and unsupported operation
+        working-directory: apps/primecare_corporate
+        run: |
+          flutter pub get
+          flutter test test/unverified_dashboard_scaffold_test.dart

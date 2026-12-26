@@ -9,7 +9,7 @@ import {pathToFileURL} from 'node:url';
 // This is not browser layout, PostgreSQL, computed-style or permission acceptance.
 if(Object.keys(process.env).some(k=>/(?:DATABASE_URL|DB_URL|CLOUDFLARE|CF_API|PGPASSWORD)/i.test(k)))throw Error('Credentials forbidden in Growth contract checks');
 const root=process.cwd(),candidateRoot=resolve(process.env.GROWTH_CONTRACT_SOURCE_ROOT??root);
-const require=createRequire(resolve(root,'package.json')),{build}=require('esbuild');
+const require=createRequire(resolve(root,'package.json')),{build}=require('esbuild'),{JSDOM}=require('jsdom');
 const read=p=>readFile(resolve(root,p),'utf8'),candidate=p=>readFile(resolve(candidateRoot,p),'utf8');
 const [adminHarness,growthHarness,workflow,fixture,platformSource,growthSource,bridgeSource,shellSource]=await Promise.all([
  candidate('scripts/test-growth-admin-browser.mjs'),candidate('scripts/test-growth-browser.mjs'),candidate('.github/workflows/growth-marketing.yml'),read('scripts/fixtures/platform-admin.mjs'),read('websites/typescript/src/platform-admin.ts'),read('websites/typescript/src/growth/dashboard.ts'),read('websites/typescript/src/screen-presentation.ts'),read('packages/primecare_ui/web/shell.ts')]);
@@ -78,19 +78,28 @@ test('the existing central-admin landing and creation controls remain separate',
 
 const colorAssertion=growthHarness.match(/(?:assert\.equal\(await page\.evaluate\(\(\)=>document\.documentElement\.dataset\.surfaceStyle\),'solid'\);)?assert\.equal\(await page\.evaluate\(\(\)=>document\.documentElement\.style\.getPropertyValue\('--color-sidebar'\)\),(?:solidTheme|registry\.visual\.theme)\['--color-sidebar'\]\);/)?.[0];
 assert.ok(colorAssertion,'Existing exact sidebar assertion is required');
+const responsiveStyle=(await read('websites/typescript/src/styles.css')).match(/^:root\s*\{\s*--primecare-responsive-styles:\s*1;\s*\}/m)?.[0];
+assert.ok(responsiveStyle,'Actual portal responsive style marker is required');
 const checkTheme=code=>new AsyncFunction('page','registry','solidTheme','assert',code)({evaluate:async callback=>callback()},registry,solidTheme,assert);
 function themeFixture(t,locale='en'){
- const restore=preserve(),f=browser({installManager:false,locale,path:'/growth'}),doc=f.root.ownerDocument;
- const style=()=>{const values=new Map();return {scrollbarColor:'',getPropertyValue:k=>values.get(k)??'',setProperty:(k,v)=>values.set(k,v),removeProperty:k=>values.delete(k)};};
- f.root.style=style();doc.documentElement.style=style();doc.body=doc.createElement('body');doc.body.style=style();f.root.classList.add=()=>{};doc.documentElement.classList.add=()=>{};
- doc.defaultView=window;window.getComputedStyle=()=>({getPropertyValue:k=>k==='--primecare-responsive-styles'?'1':doc.documentElement.style.getPropertyValue(k)});globalThis.getComputedStyle=window.getComputedStyle;
+ const restore=preserve(),f=browser({installManager:false,locale,path:'/growth'});
+ // Keep the synthetic transport/account fixture, but use a real DOM tree for
+ // presentation. The shared space manager queries and appends document styles;
+ // a no-op selector would miss both style insertion and duplicate ownership.
+ const dom=new JSDOM('<!doctype html><html><head><style>'+responsiveStyle+'</style></head><body><div id="app"></div></body></html>',{url:location.href});
+ const view=dom.window,doc=view.document;
+ doc.documentElement.lang=locale;f.root=doc.querySelector('#app');
+ Object.assign(globalThis,{document:doc,window:view,getComputedStyle:view.getComputedStyle.bind(view)});
+ t.after(()=>{try{view.dispatchEvent(new view.PageTransitionEvent('pagehide',{persisted:false}));f.layout?.dispose();}finally{try{view.close();}finally{restore();}}});
  f.manager=installPortalPresentation(f.root,registry.visual.theme,'https://gateway.invalid');
  f.layout=new api.BaseLayoutManager(f.root,null,()=>f.root);f.layout.setDefaultTheme(registry.visual.theme);
- t.after(()=>{try{f.layout.dispose();}finally{restore();}});return f;
+ const installed=doc.querySelectorAll('head style[data-pc-space-manager]');
+ assert.equal(installed.length,1,'Shared spatial stylesheet must have exactly one owner');assert.match(installed[0].textContent,/data-space-managed/);
+ return f;
 }
 for(const locale of ['en','fr','es'])test('real bridge and default Theme Center preserve approved solid sidebar in '+locale,async t=>{
  const f=themeFixture(t,locale),host=document.documentElement;assert.equal(host.dataset.surfaceStyle,'solid');assert.notEqual(solidTheme['--color-sidebar'],registry.visual.theme['--color-sidebar']);
- for(const language of [locale,locale==='fr'?'es':'fr',locale]){host.lang=language;const entry=resolveManagedRoute('/growth','');f.manager.registerScope('entry',[entry]);f.manager.enter(entry.id,entry.route);f.layout.setDefaultTheme(registry.visual.theme);await checkTheme(colorAssertion);assert.equal(host.lang,language);}
+ for(const language of [locale,locale==='fr'?'es':'fr',locale]){host.lang=language;const entry=resolveManagedRoute('/growth','');f.manager.registerScope('entry',[entry]);f.manager.enter(entry.id,entry.route);f.layout.setDefaultTheme(registry.visual.theme);await checkTheme(colorAssertion);assert.equal(host.lang,language);assert.equal(document.querySelectorAll('head style[data-pc-space-manager]').length,1,'Repeated rendering must not append another spatial stylesheet');}
  assert.deepEqual(f.requests,[]);assert.equal(f.values.get('primecare_session'),token);
 });
 test('the original raw-registry comparison fails against the actual solid theme owner',async t=>{

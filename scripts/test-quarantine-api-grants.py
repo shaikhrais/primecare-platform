@@ -122,11 +122,32 @@ class ProductionConsumerReviewTest(unittest.TestCase):
         self.assertEqual(entry['reviewType'],'source-inspection')
         self.assertEqual(entry['independentAcceptance'],'pending')
 
+    def test_ems_source_admission_does_not_grant_or_activate(self):
+        import hashlib
+        root=Path(__file__).resolve().parents[1]
+        relative='cloudflare/workers/src/code-admin-ems-policy.ts'
+        entry=json.loads((root/'docs/business/evidence/communication-runtime-reader-review.json').read_text())[relative]
+        self.assertEqual(entry['sha256'],hashlib.sha256((root/relative).read_bytes()).hexdigest())
+        self.assertEqual(entry['authority'],'pinned-production-postgresql')
+        self.assertIs(entry['historicalCatalogAccess'],False)
+        self.assertIs(entry['activation'],False)
+        self.assertEqual(entry['independentAcceptance'],'pending')
+        self.assertEqual(entry['reviewType'],'source-inspection')
+        contract=json.loads((root/'packages/shared/src/endpoint-management/contract.json').read_text())
+        self.assertEqual(contract['status'],'candidate-unregistered')
+        self.assertEqual(contract['role'],'code_admin')
+        self.assertEqual(len(contract['operations']),6)
+        self.assertTrue(all(operation['method']=='GET' for operation in contract['operations']))
+        pin=json.loads((root/'tools/governance-production/production-pin.json').read_text())
+        self.assertIs(pin['readOnly'],True)
+        self.assertIs(pin['sqliteFallback'],False)
+
     # Explicit test inventory: do not derive from the implementation allowlist.
     reviewed_paths = (
         'packages/shared/src/help-reader/service.ts',
         'cloudflare/workers/src/business-tasks/endpoint-policy.ts',
         'cloudflare/workers/src/vapi-administration-policy.ts',
+        'cloudflare/workers/src/code-admin-ems-policy.ts',
         'cloudflare/workers/src/look/access.ts',
         'packages/database/migrations/20261025_internal_call_context.sql',
         'packages/database/migrations/20261025_internal_call_permission_indexes.sql',
