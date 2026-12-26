@@ -32,3 +32,16 @@ test('gateway compression stays valid and body completions never double-count he
   assert.equal(headers.length,1);assert.equal(r.headers.get('content-encoding'),'gzip');assert.equal(gunzipSync(Buffer.from(await r.arrayBuffer())).toString(),payload);assert.equal(headers.length,1);assert.equal(bodies.length,1);assert.equal(bodies[0].doubles[0],new TextEncoder().encode(payload).byteLength);
  }finally{console.log=original;}
 });
+
+test('gateway preflight and binding errors retain lifecycle telemetry',async()=>{
+ const original=console.log;console.log=()=>{};
+ try{
+  const headers=[],bodies=[];
+  const env={ENDPOINT_TRAFFIC_ENABLED:'1',ENDPOINT_ANALYTICS:{writeDataPoint:p=>headers.push(p)},ENDPOINT_BODY_ANALYTICS:{writeDataPoint:p=>bodies.push(p)},AUTH:{fetch:async()=>{throw Error('synthetic binding failure');}}};
+  const preflight=await gateway.fetch(new Request('https://gateway.test/v1/auth/me',{method:'OPTIONS',headers:{origin:'https://primecare-client.pages.dev'}}),env);
+  assert.equal(preflight.status,204);
+  assert.equal(headers.length,1);assert.equal(bodies.length,1);assert.equal(bodies[0].doubles[0],0);
+  await assert.rejects(gateway.fetch(request(),env),/synthetic binding failure/);
+  assert.equal(headers.length,2);assert.equal(bodies.length,1);
+ }finally{console.log=original;}
+});

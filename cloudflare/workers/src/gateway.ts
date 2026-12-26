@@ -52,17 +52,33 @@ function withGatewayHeaders(request: Request, response: Response): Response {
   return new Response(response.body, { status: response.status, statusText: response.statusText, headers });
 }
 
-export class GatewayWorker extends BaseWorker<Env> {
-  protected override preflight(request: Request): Response | null {
+
+// The three retired namespace roots are not endpoints. Resolve them without
+// consulting telemetry configuration or bindings, including when enabled.
+function endpointTrafficEnabled(request:Request,env:GatewayEnv):boolean {
+  if (/^\/v1\/(?:public|debug|marketing)\/?$/.test(new URL(request.url).pathname))return false;
+  return env.ENDPOINT_TRAFFIC_ENABLED==='1';
+}
+
+function observeGatewayResponse(request:Request,response:Response,env:GatewayEnv):Response {
+  return endpointTrafficEnabled(request,env)?observeEndpointResponseBody(request,response,env.ENDPOINT_BODY_ANALYTICS):response;
+}
+
+export class GatewayWorker extends BaseWorker<GatewayEnv> {
+  protected override preflight(request: Request, env:GatewayEnv): Response | null {
     if (request.method === 'OPTIONS') {
       const origin = request.headers.get('Origin');
       const headers = corsHeaders(request);
-      return new Response(null, { status: origin && headers.has('Access-Control-Allow-Origin') ? 204 : 403, headers });
+      return observeGatewayResponse(request,new Response(null, { status: origin && headers.has('Access-Control-Allow-Origin') ? 204 : 403, headers }),env);
     }
     return null;
   }
 
-  protected override async handle(request: Request, env: Env): Promise<Response> {
+  protected override async handle(request:Request,env:GatewayEnv):Promise<Response> {
+    return observeGatewayResponse(request,await this.dispatch(request,env),env);
+  }
+
+  private async dispatch(request: Request, env: Env): Promise<Response> {
     const url = new URL(request.url);
     // Exact canonical read; no prefix routing or duplicate-dashboard alias.
     if(url.pathname==='/v1/clinical/dashboard') {
@@ -154,17 +170,11 @@ export class GatewayWorker extends BaseWorker<Env> {
   }
 }
 
-class ObservedGatewayWorker extends GatewayWorker {
-  override async fetch(request:Request,env:GatewayEnv):Promise<Response> {
-    const response=await super.fetch(request,env);
-    return env.ENDPOINT_TRAFFIC_ENABLED==='1'?observeEndpointResponseBody(request,response,env.ENDPOINT_BODY_ANALYTICS):response;
-  }
-}
-const gatewayHandler=workerHandler(new ObservedGatewayWorker());
+const gatewayHandler=workerHandler(new GatewayWorker());
 export default {
   ...gatewayHandler,
   async fetch(request:Request,env:GatewayEnv):Promise<Response> {
-    if(env.ENDPOINT_TRAFFIC_ENABLED!=='1')return gatewayHandler.fetch(request,env);
+    if(!endpointTrafficEnabled(request,env))return gatewayHandler.fetch(request,env);
     const start=performance.now();
     let response:Response|undefined;
     try {

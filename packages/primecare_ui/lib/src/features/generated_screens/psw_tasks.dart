@@ -92,10 +92,9 @@ class PswTasksScreen extends GovernedConsumerWidget {
                         'Target Role: Personal Support Worker (PSW)',
                         style:  TextStyle(fontWeight: FontWeight.bold, color: theme.colors.onSurface, fontSize: 14),
                       ),
-                      Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                        decoration: BoxDecoration(color:  theme.colors.outline.withOpacity(0.1), borderRadius: BorderRadius.circular(6)),
-                        child:  Text('NOT VERIFIED', style: TextStyle(color: theme.colors.onSurfaceVariant, fontSize: 10, fontWeight: FontWeight.bold)),
+                      const PrimeStatusBadge(
+                        'NOT VERIFIED',
+                        tone: PrimeStatusTone.muted,
                       ),
                     ],
                   ),
@@ -501,7 +500,12 @@ class PswTasksScreen extends GovernedConsumerWidget {
                   const SizedBox(height: 4),
                    Text('• Cypress Selector: data-cy="screen-psw-tasks"', style: TextStyle(color: theme.colors.inverseOnSurface, fontSize: 12, fontFamily: 'monospace')),
                   const SizedBox(height: 4),
-                   Text('• Accessibility: NOT VERIFIED', style: TextStyle(color: theme.colors.inverseOnSurface, fontSize: 12)),
+                  PrimeText(
+                    '• Accessibility: NOT VERIFIED',
+                    style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                      color: theme.colors.inverseOnSurface,
+                    ),
+                  ),
                 ],
               ),
             ),
