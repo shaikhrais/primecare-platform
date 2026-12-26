@@ -46,12 +46,19 @@ class PswTasksScreen extends GovernedConsumerWidget {
               ),
             ),
             const SizedBox(width: 12),
-            Text(
-              'TaskListScreen',
-              style:  TextStyle(
-                color: theme.colors.onSurface,
-                fontWeight: FontWeight.bold,
-                fontSize: 17,
+            Expanded(
+              child: Tooltip(
+                message: 'TaskListScreen',
+                child: Text(
+                  'TaskListScreen',
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    color: theme.colors.onSurface,
+                    fontWeight: FontWeight.bold,
+                    fontSize: 17,
+                  ),
+                ),
               ),
             ),
           ],

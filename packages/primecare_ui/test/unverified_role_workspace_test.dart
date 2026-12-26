@@ -48,45 +48,48 @@ void main() {
   ];
 
   for (final (screen, endpoint) in fixtures) {
-    for (final (name, response, expected) in outcomes) {
-      testWidgets('$endpoint $name does not present fake readiness or enabled actions', (tester) async {
-        tester.view.physicalSize = const Size(390, 844);
-        tester.view.devicePixelRatio = 1;
-        addTearDown(tester.view.resetPhysicalSize);
-        addTearDown(tester.view.resetDevicePixelRatio);
-        final api = UnverifiedRoleApiFixture();
-        await tester.pumpWidget(ProviderScope(
-          overrides: [apiClientProvider.overrideWithValue(api)],
-          child: PrimeTheme(
-            data: const PrimeThemeData(), bootstrap: false,
-            child: localized(AppShellBoundary(child: screen)),
-          ),
-        ));
-        await tester.pump();
-        expect(find.text('Checking data availability…'), findsOneWidget);
-        expect(api.calls, [endpoint]);
+    for (final width in [320.0, 390.0, 1440.0]) {
+      for (final (name, response, expected) in outcomes) {
+        testWidgets('$endpoint at ${width.toInt()}px $name does not present fake readiness or enabled actions', (tester) async {
+          tester.view.physicalSize = Size(width, 844);
+          tester.view.devicePixelRatio = 1;
+          addTearDown(tester.view.resetPhysicalSize);
+          addTearDown(tester.view.resetDevicePixelRatio);
+          final api = UnverifiedRoleApiFixture();
+          await tester.pumpWidget(ProviderScope(
+            overrides: [apiClientProvider.overrideWithValue(api)],
+            child: PrimeTheme(
+              data: const PrimeThemeData(), bootstrap: false,
+              child: localized(AppShellBoundary(child: screen)),
+            ),
+          ));
+          await tester.pump();
+          expect(find.text('Checking data availability…'), findsOneWidget);
+          expect(api.calls, [endpoint]);
+          expect(tester.takeException(), isNull, reason: 'Loading layout must not overflow');
 
-        if (response == null) {
-          api.result.completeError(StateError('private fixture payload'));
-        } else {
-          api.result.complete(response);
-        }
-        await tester.pumpAndSettle();
-        expect(find.text(expected), findsOneWidget);
-        expect(find.text('NOT VERIFIED'), findsOneWidget);
-        expect(find.text('100% READY'), findsNothing);
-        expect(find.textContaining('WCAG 2.2 AA: PASSED'), findsNothing);
-        expect(find.textContaining('private fixture payload'), findsNothing);
-        expect(find.text('Execute Action'), findsNothing);
-        final controls = tester.widgetList<PrimeButton>(
-          find.byType(PrimeButton, skipOffstage: false)).toList();
-        expect(controls, isNotEmpty);
-        expect(controls.every((button) =>
-          button.label == 'Unavailable' && button.onPressed == null), isTrue);
-        await tester.pump(const Duration(seconds: 2));
-        expect(api.calls, [endpoint], reason: 'No automatic retry on failed or denied reads');
-        expect(tester.takeException(), isNull);
-      });
+          if (response == null) {
+            api.result.completeError(StateError('private fixture payload'));
+          } else {
+            api.result.complete(response);
+          }
+          await tester.pumpAndSettle();
+          expect(find.text(expected), findsOneWidget);
+          expect(find.text('NOT VERIFIED'), findsOneWidget);
+          expect(find.text('100% READY'), findsNothing);
+          expect(find.textContaining('WCAG 2.2 AA: PASSED'), findsNothing);
+          expect(find.textContaining('private fixture payload'), findsNothing);
+          expect(find.text('Execute Action'), findsNothing);
+          final controls = tester.widgetList<PrimeButton>(
+            find.byType(PrimeButton, skipOffstage: false)).toList();
+          expect(controls, isNotEmpty);
+          expect(controls.every((button) =>
+            button.label == 'Unavailable' && button.onPressed == null), isTrue);
+          await tester.pump(const Duration(seconds: 2));
+          expect(api.calls, [endpoint], reason: 'No automatic retry on failed or denied reads');
+          expect(tester.takeException(), isNull);
+        });
+      }
     }
   }
 }

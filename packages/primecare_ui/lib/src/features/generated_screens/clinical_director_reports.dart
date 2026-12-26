@@ -46,12 +46,19 @@ class ClinicalDirectorReportsScreen extends GovernedConsumerWidget {
               ),
             ),
             const SizedBox(width: 12),
-            Text(
-              'ClinicalDirectorReportsScreen',
-              style:  TextStyle(
-                color: theme.colors.onSurface,
-                fontWeight: FontWeight.bold,
-                fontSize: 17,
+            Expanded(
+              child: Tooltip(
+                message: 'ClinicalDirectorReportsScreen',
+                child: Text(
+                  'ClinicalDirectorReportsScreen',
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    color: theme.colors.onSurface,
+                    fontWeight: FontWeight.bold,
+                    fontSize: 17,
+                  ),
+                ),
               ),
             ),
           ],

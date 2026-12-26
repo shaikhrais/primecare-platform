@@ -46,12 +46,19 @@ class PswShiftTrackerScreen extends GovernedConsumerWidget {
               ),
             ),
             const SizedBox(width: 12),
-            Text(
-              'ShiftTrackerScreen',
-              style:  TextStyle(
-                color: theme.colors.onSurface,
-                fontWeight: FontWeight.bold,
-                fontSize: 17,
+            Expanded(
+              child: Tooltip(
+                message: 'ShiftTrackerScreen',
+                child: Text(
+                  'ShiftTrackerScreen',
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    color: theme.colors.onSurface,
+                    fontWeight: FontWeight.bold,
+                    fontSize: 17,
+                  ),
+                ),
               ),
             ),
           ],
