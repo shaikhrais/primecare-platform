@@ -4,6 +4,7 @@ on:
     paths:
       - 'packages/primecare_ui/web/component-catalogue.ts'
       - 'scripts/test-component-catalogue-lifecycle.mjs'
+      - 'scripts/test-pc04-menu-scope-browser.mjs'
       - '.github/workflows/pc04-menu-scope-qa.yml'
 permissions:
   contents: read
@@ -21,9 +22,13 @@ jobs:
           node-version: '24.24.0'
       - name: Prepare pinned fixture dependencies
         run: |
-          npm install --prefix "$RUNNER_TEMP/pc04-tools" --ignore-scripts --no-audit --no-fund esbuild@0.27.2 linkedom@0.18.12
+          npm install --prefix "$RUNNER_TEMP/pc04-tools" --ignore-scripts --no-audit --no-fund esbuild@0.27.2 linkedom@0.18.12 playwright@1.60.0
           ln -s "$RUNNER_TEMP/pc04-tools/node_modules" node_modules
+          "$RUNNER_TEMP/pc04-tools/node_modules/.bin/playwright" install --with-deps chromium
       - name: Exact source isolated lifecycle checks
         run: |
           test "$(git rev-parse HEAD)" = "${{ github.event.pull_request.head.sha }}"
           sudo --non-interactive unshare --net -- bash -c 'ip link set lo up; exec setpriv --reuid="$1" --regid="$2" --clear-groups --no-new-privs env -i PATH="$PATH" HOME="$3" "$4" --test scripts/test-component-catalogue-lifecycle.mjs' _ "$(id -u)" "$(id -g)" "$HOME" "$(command -v node)"
+      - name: Exact source isolated browser checks
+        run: |
+          sudo --non-interactive unshare --net -- bash -c 'ip link set lo up; exec setpriv --reuid="$1" --regid="$2" --clear-groups --no-new-privs env -i PATH="$PATH" HOME="$3" "$4" scripts/test-pc04-menu-scope-browser.mjs' _ "$(id -u)" "$(id -g)" "$HOME" "$(command -v node)"
