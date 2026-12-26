@@ -17,3 +17,14 @@ for (const path of ['/v1/public/','/v1/debug/','/v1/marketing/']) {
     });
   }
 }
+
+test('retired namespace roots do not read even enabled telemetry bindings',async()=>{
+  for (const path of ['/v1/public','/v1/public/','/v1/debug','/v1/debug/','/v1/marketing','/v1/marketing/']) {
+    let accessed=0;
+    const env=new Proxy({ENDPOINT_TRAFFIC_ENABLED:'1'},{get(){accessed++;throw Error('Retired namespace root accessed environment');}});
+    const response=await gateway.fetch(new Request('https://fixture'+path+'?private=ignored'),env);
+    assert.equal(response.status,404);
+    assert.deepEqual(await response.json(),{error:'Route not found'});
+    assert.equal(accessed,0);
+  }
+});
