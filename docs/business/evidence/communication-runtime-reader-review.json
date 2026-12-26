@@ -160,5 +160,22 @@
     "nativeTest": "scripts/test-help-reader-service.mjs",
     "reviewType": "source-inspection",
     "independentAcceptance": "pending"
+  },
+  "cloudflare/workers/src/code-admin-ems-policy.ts": {
+    "sha256": "6f4023734dca6cea934e90cecf90194836208c87619494865b73aacbf84c55e2",
+    "authority": "pinned-production-postgresql",
+    "historicalCatalogAccess": false,
+    "basis": [
+      "Source inspection: parameterized SELECT only, pinned schema and govt_ relations; no SQLite path, fallback, historical catalog access or grant writes.",
+      "Exact current active native user and tenant, code_admin role, candidate EMS operation method/path/code, go/gv app bindings, active screen, linked exact API role_screen_permissions grant and can_view required; screen and API identity must be unique.",
+      "The exported query leaf relies on codeAdminEms caller for active authenticated native session, pinned manifest check inside REPEATABLE READ READ ONLY transaction, unique valid result and rollback; source admission is not complete authorization certification.",
+      "The EMS contract remains candidate-unregistered. Admission distinguishes the reviewed PostgreSQL reader from historical SQLite consumers; it does not register roles or endpoints, assign grants, authorize traffic analytics, deploy, or activate EMS."
+    ],
+    "reviewScope": "docs/api/API_PERMISSION_QUARANTINE.md",
+    "activation": false,
+    "reviewType": "source-inspection",
+    "independentAcceptance": "pending",
+    "nativeTest": "scripts/test-code-admin-ems-postgres.mjs",
+    "reviewedSourceBase": "3daa1b6644d3d2e43e9c0ebdc211b3fd7055d118"
   }
 }
