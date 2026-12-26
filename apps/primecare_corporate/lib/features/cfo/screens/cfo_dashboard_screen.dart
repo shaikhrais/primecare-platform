@@ -16,22 +16,22 @@ class CfoDashboardScreen extends ConsumerWidget {
     return PrimePageScaffold(
       title: const PrimeText('CfoDashboard'),
       body: state.when(
-        data: (data) => _buildContent(context, data),
+        data: (_) => _buildContent(context),
         loading: () => const DashboardLoadingWidget(),
-        error: (error, stack) => Center(child: PrimeText('Error loading features: $error')),
+        error: (_, __) => const Center(child: PrimeText('Dashboard unavailable.')),
       ),
     );
   }
 
-  Widget _buildContent(BuildContext context, dynamic data) {
+  Widget _buildContent(BuildContext context) {
     return Center(
       child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          const PrimeStatusIcon(Icons.check_circle_outline, tone: PrimeStatusTone.success, size: 64),
+          const PrimeStatusIcon(Icons.info_outline, tone: PrimeStatusTone.muted, size: 64),
           const SizedBox(height: 16),
           PrimeText(
-            'CfoDashboardScreen is now fully implemented.',
+            'Dashboard workflow is not implemented. Verified KPI data is unavailable.',
             style: Theme.of(context).textTheme.headlineSmall,
           ),
         ],
