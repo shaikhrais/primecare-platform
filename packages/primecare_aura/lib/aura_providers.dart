@@ -1,7 +1,6 @@
 // Governance - Category: controller | Purpose: Layer: 01_INFRASTRUCTURE Track the current institutional context (e.g., active office or feature). This allows Aura t...
 // Layer: 01_INFRASTRUCTURE
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:primecare_models/primecare_models.dart';
 import 'package:primecare_execution_gate/primecare_execution_gate.dart';
 import 'aura_command_service.dart';
 import 'aura_pulse_service.dart';
