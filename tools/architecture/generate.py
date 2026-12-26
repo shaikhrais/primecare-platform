@@ -113,6 +113,42 @@ def governance_inventory():
             result[table] = [dict(row) for row in db.execute(f'SELECT {columns} FROM {table} ORDER BY id')]
     return result
 
+MAX_DEPENDENCIES_PER_MAP = 12
+
+def project_maps(project, names):
+    """Split wide dependency graphs without losing a single manifest edge.
+
+    The pinned renderer captures layout JSON in a bounded child-process buffer;
+    oversized maps can also be impractical to navigate. Keep page one at the
+    original slug and publish every continuation in the same searchable index.
+    """
+    slug = re.sub('[^a-zA-Z0-9-]', '-', project['root'] + ('-' + project['name'] if project['group']=='websites' else ''))
+    kind = 'cloud' if project['runtime']=='Cloudflare Worker' else ('frontend' if project['group'] in {'apps','websites'} else 'backend')
+    dependencies = project['local_dependencies']
+    groups = [dependencies[i:i+MAX_DEPENDENCIES_PER_MAP]
+              for i in range(0, len(dependencies), MAX_DEPENDENCIES_PER_MAP)] or [[]]
+    maps = []
+    for page, group in enumerate(groups, 1):
+        page_slug = slug if page == 1 else f'{slug}-part-{page}'
+        title = project['name'] + ' dependencies'
+        if len(groups) > 1:
+            title += f' (part {page} of {len(groups)})'
+        nodes = [node('project', project['name'], kind, project['manifest'], [40, 170], project['runtime'],
+                      end=min(60,len((ROOT/project['manifest']).read_text().splitlines())))]
+        if project['group']=='websites':
+            nodes[0]['sources'].append(source('scripts/build-typescript-websites.mjs',10,15))
+        edges = []
+        for i, dep in enumerate(group):
+            target = names[dep]
+            nodes.append(node('dep'+str(i), dep, 'backend', target['manifest'], [500, 60+i*220], 'Shared package'))
+            edges.append(edge('project', 'dep'+str(i), 'build entry' if project['group']=='websites' else 'dependency'))
+        notes = ['Manifest dependency or registered build-entry relationship; not runtime call coverage.',
+                 'Source links are pinned to the recorded repository revision.']
+        if len(groups) > 1:
+            notes.append(f'Part {page} of {len(groups)}: {len(group)} of {len(dependencies)} direct local dependencies. All parts are available in the architecture explorer.')
+        maps.append(diagram(page_slug, title, nodes, edges, notes))
+    return maps
+
 def generate():
     OUT.mkdir(parents=True, exist_ok=True)
     tracked = set(subprocess.check_output(['git','ls-files'],cwd=ROOT,text=True).splitlines())
@@ -121,21 +157,10 @@ def generate():
     projects, names = project_inventory()
     maps = []
     for p in projects:
-        slug = re.sub('[^a-zA-Z0-9-]', '-', p['root'] + ('-' + p['name'] if p['group']=='websites' else ''))
-        kind = 'cloud' if p['runtime']=='Cloudflare Worker' else ('frontend' if p['group'] in {'apps','websites'} else 'backend')
-        nodes = [node('project', p['name'], kind, p['manifest'], [40, 170], p['runtime'],
-                      end=min(60,len((ROOT/p['manifest']).read_text().splitlines())))]
-        if p['group']=='websites':
-            nodes[0]['sources'].append(source('scripts/build-typescript-websites.mjs',10,15))
-        edges = []
-        for i, dep in enumerate(p['local_dependencies']):
-            target = names[dep]
-            nodes.append(node('dep'+str(i), dep, 'backend', target['manifest'], [500, 60+i*220], 'Shared package'))
-            edges.append(edge('project', 'dep'+str(i), 'build entry' if p['group']=='websites' else 'dependency'))
-        maps.append(diagram(slug, p['name'] + ' dependencies', nodes, edges,
-                    ['Manifest dependency or registered build-entry relationship; not runtime call coverage.',
-                     'Source links are pinned to the recorded repository revision.']))
-        p['diagram'] = maps[-1]['href']
+        pages = project_maps(p, names)
+        maps.extend(pages)
+        p['diagram'] = pages[0]['href']
+        p['diagrams'] = [page['href'] for page in pages]
     api = 'packages/flutter_core/lib/src/network/api_client.dart'
     worker = 'cloudflare/workers/src/gateway.ts'
     service = 'cloudflare/workers/src/service.ts'

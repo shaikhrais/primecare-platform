@@ -16,6 +16,8 @@ The build downloads the upstream Archify renderer into ignored `.architecture-to
 
 Open `docs/architecture/generated/index.html` in a browser. All views work from local files. Search source paths or declaration names, click source links at the recorded Git revision, or open an Archify dependency/request-path map. API and screen-function statuses come from governance metadata and remain distinct from verified runtime results.
 
+Large dependency graphs are split into at most 12 local dependencies per map; the first map keeps its original link and every subsequent part is indexed. All direct manifest dependencies remain in the inventory in their original order. The build validates every map in the current inventory, not stale files from an earlier generation.
+
 Each map includes its JSON specification, delivery evidence, and build receipt. `validation.json` reports every map's gates. A nonzero build or skipped browser gate is not success. Generated files are ignored: CI publishes them as a downloadable artifact so they can be refreshed without committing dozens of large standalone viewers.
 
 ## What the views establish
