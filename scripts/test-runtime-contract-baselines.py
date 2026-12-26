@@ -68,6 +68,27 @@ class RuntimeContractBaselines(unittest.TestCase):
                         else:
                             old.unlink()
 
+    def test_redundant_aura_model_import_drift_is_rejected(self):
+        for name in ('aura_pulse_service.dart', 'aura_providers.dart'):
+            path = contracts.CORE + name
+            with self.subTest(path=path), tempfile.TemporaryDirectory() as directory:
+                root = Path(directory)
+                facade = root / path
+                facade.parent.mkdir(parents=True)
+                facade.write_text(f"export 'package:primecare_aura/{name}';\n")
+                actual = root / 'packages/primecare_aura/lib' / name
+                actual.parent.mkdir(parents=True)
+                content = contracts.materialized_source(path, self.expected[path])
+                actual.write_text(content)
+                with patch.object(contracts, 'ROOT', root):
+                    contracts.check_files({path: self.expected[path]})
+                    marker = "import 'package:primecare_execution_gate/primecare_execution_gate.dart';"
+                    self.assertEqual(content.count(marker), 1)
+                    actual.write_text(content.replace(marker,
+                        "import 'package:primecare_models/primecare_models.dart';\n" + marker, 1))
+                    with self.assertRaisesRegex(AssertionError, path):
+                        contracts.check_files({path: self.expected[path]})
+
     def test_historical_auth_rollback_is_rejected(self):
         for path in contracts.AUTH_FILES:
             with self.subTest(path=path), tempfile.TemporaryDirectory() as directory:
