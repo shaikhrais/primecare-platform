@@ -1,3 +1,4 @@
+import {writeThemeFixtureAction} from './fixtures/theme-write-action.mjs';
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {browser, deferred, settle, installPortalPresentation} from './fixtures/platform-admin.mjs';
@@ -293,13 +294,18 @@ async function recordingReloadProbe(index,{status=200,styleFailure=false,reloadF
   count:async()=>f.root.querySelector('[data-cy='+id+']')?1:0,
   getAttribute:async name=>{assert.equal(id,'app-shell');assert.equal(name,'data-sidebar-position');return styleFailure?'left':'right';},
   selectOption:async value=>{assert.equal(id,'theme-center-saved');assert.deepEqual(value,{label:'My PrimeCare Navy'});},
+  textContent:async()=>{assert.equal(id,'theme-center-status');assert.ok(events.at(-1)?.startsWith('theme-write-ready:'));return 'Saved on this browser.';},
  });
+ // The extracted recording steps use the same Web Locks-aware helper as the real browser.
+ // Model both sides of its disabled predicate; a click alone is not saved evidence.
+ page.locator=selector=>{const match=/^\[data-cy=(theme-center-[a-z-]+)\]$/.exec(selector);assert.ok(match,selector);return form(match[1]);};
+ page.waitForFunction=async fn=>{const action=events.at(-1);assert.ok(['theme-center-apply','theme-center-reset'].includes(action),action);const predicate=new Function('document','return ('+fn.toString()+')()');const model=disabled=>({querySelector:selector=>{assert.equal(selector,'[data-cy=theme-center-new]');return {disabled};}});assert.equal(predicate(model(true)),false);assert.equal(predicate(model(false)),true);events.push('theme-write-ready:'+action);};
  const check={equal:(...args)=>{checks.push(args);assert.equal(...args);}};
  try{
-  await new HistoryAsyncFunction('step','page','form','assert','readFile','join','out','"use strict";\n'+recordingHelper+'\n'+recordingSteps[index])(async(_title,_instruction,work)=>work(),page,form,check,async(path,encoding)=>{assert.equal(path,'recording/PrimeCare_Theme.json');assert.equal(encoding,'utf8');return JSON.stringify({name:'My PrimeCare Navy',fontScale:1.125,radius:16});},(...parts)=>parts.join('/'),'recording');
+  await new HistoryAsyncFunction('step','page','form','assert','readFile','join','out','writeThemeFixtureAction','"use strict";\n'+recordingHelper+'\n'+recordingSteps[index])(async(_title,_instruction,work)=>work(),page,form,check,async(path,encoding)=>{assert.equal(path,'recording/PrimeCare_Theme.json');assert.equal(encoding,'utf8');return JSON.stringify({name:'My PrimeCare Navy',fontScale:1.125,radius:16});},(...parts)=>parts.join('/'),'recording',writeThemeFixtureAction);
   assert.equal(events.filter(e=>e==='reload').length,1);assert.equal(events.includes('ready:admin-organizations'),true);assert.equal(new URL(location.href).hash,'#accounts');assert.equal(f.root.view,'organizations');
   if(index===0){assert.ok(checks.some(([actual,expected])=>actual==='right'&&expected==='right'));assert.ok(events.includes('appearance-save'));}
-  else{assert.ok(checks.some(([actual,expected])=>actual==='16px'&&expected==='16px'));assert.ok(events.includes('theme-export'));assert.ok(events.includes('theme-center-reset'));}
+  else{assert.ok(checks.some(([actual,expected])=>actual==='16px'&&expected==='16px'));assert.ok(events.includes('theme-export'));assert.ok(events.includes('theme-center-reset'));assert.ok(events.includes('theme-write-ready:theme-center-apply'));assert.ok(events.includes('theme-write-ready:theme-center-reset'));}
  }finally{closed=true;if(pending){pending.reject(Error('modeled response wait cancelled on close'));pending=null;}}
  assert.equal(closed,true);
 }
