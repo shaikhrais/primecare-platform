@@ -21,6 +21,8 @@ jobs:
         run: python3 -m unittest discover -s scripts/tests -p test_psw_unavailable_replay.py
       - name: Verify exact dynamic-portal source replay
         run: python3 -m unittest discover -s scripts/tests -p test_portal_layout_replay.py
+      - name: Fetch immutable historical heading migration output for exact replay
+        run: git fetch --no-tags --depth=1 origin a36a125253cf729c50ce7a68ad5c9de0dfaa279b
       - name: Verify all conservative UI and theme migrations
         run: python3 -m unittest discover -s scripts/tests -p 'test_migrate_*.py'
       - name: Verify generated status import cleanup
