@@ -1,5 +1,9 @@
 #!/usr/bin/env python3
-"""Compare moved platform roles and governance behavior with pinned source."""
+"""Compare moved platform roles and governance behavior with pinned source.
+
+Run flutter pub get in packages/flutter_core first; the current data logistics
+compatibility export is owned by a Flutter package.
+"""
 import argparse
 import re
 import subprocess
@@ -9,11 +13,18 @@ from refactor_platform_governance import ROOT, ROLE, TYPES, GOVERNANCE, original
 
 def main():
     parser = argparse.ArgumentParser(); parser.add_argument('--dart', default='dart'); parser.add_argument('--flutter'); args = parser.parse_args()
-    models = ROOT / 'packages/primecare_models'
-    old_role = models / 'test/platform_role_parity_baseline.dart'
-    old_types = models / 'test/platform_types_parity_baseline.dart'
-    runner = models / 'test/platform_contract_parity_runner.dart'
-    old_helper = models / 'test/platform_helper_parity_baseline.dart'
+    # The historical pure-Dart helper moved to primecare_data_logistics.
+    # Use the actual Flutter consumer's resolved package graph to test its
+    # existing compatibility export, rather than adding Flutter dependencies
+    # to the standalone shared model package.
+    core = ROOT / 'packages/flutter_core'
+    config = core / '.dart_tool/package_config.json'
+    if not config.is_file():
+        raise SystemExit('Resolve packages/flutter_core with flutter pub get before running parity.')
+    old_role = core / 'test/platform_role_parity_baseline.dart'
+    old_types = core / 'test/platform_types_parity_baseline.dart'
+    runner = core / 'test/platform_contract_parity_runner.dart'
+    old_helper = core / 'test/platform_helper_parity_baseline.dart'
     paths = [old_role, old_types, runner, old_helper]
     for path in paths: assert not path.exists()
     try:
@@ -90,8 +101,8 @@ Future<void> main() async {
   }
   print('Platform contract parity passed: $cases role/route/enum/label/fallback cases');
 }
-'''.replace('ALIASES', ', '.join(repr(alias) for alias in aliases)).replace('HELPER_URI', (ROOT / 'packages/flutter_core/lib/src/application/services/data_logistics_hub.dart').as_uri()))
-        subprocess.run([args.dart, 'run', str(runner.relative_to(models))], cwd=models, check=True)
+'''.replace('ALIASES', ', '.join(repr(alias) for alias in aliases)).replace('HELPER_URI', 'package:flutter_core/src/application/services/data_logistics_hub.dart'))
+        subprocess.run([args.dart, f'--packages={config}', str(runner.relative_to(core))], cwd=core, check=True)
     finally:
         for path in paths: path.unlink(missing_ok=True)
     if args.flutter:
